@@ -69,12 +69,16 @@ An `AGENTS.md` file in a subdirectory is a **scoped-AGENTS.md**: the root `AGENT
 - Read [research-scaffolding-builder](.agents/skills/research-scaffolding-builder/SKILL.md) before changing
   `AGENTS.md`, a **scoped-AGENTS.md**, or anything under `.agents/skills/`. That Skill owns these artifacts and decides
   how they are named and structured.
+- Read [research-code-analysis-reports](.agents/skills/research-code-analysis-reports/SKILL.md) before planning,
+  drafting, or substantially revising a code analysis report. It owns the guide and implementation-analysis
+  workflows; the applicable **scoped-AGENTS.md** remains authoritative for where reports live, how sources
+  are indexed, and how links are annotated.
 - Read the [doctidex-git Twin Skill](.agents/skills/doctidex-git/SKILL.md) when a task imports or inspects an external
   revision, creates or checks a Ref or Worktree, or validates the work model. The Twin Skill is installed by the CLI
   and is not owned by this repository: refresh it with `doctidex-git skills install --path .agents/skills` instead of
   editing it.
 - Skills this repository owns are named `<repository>-<skill>`. Here the repository name is `research`, so
-  `research-scaffolding-builder` maintains itself under the same rule.
+  `research-scaffolding-builder` and `research-code-analysis-reports` follow this rule.
 
 ## Language
 

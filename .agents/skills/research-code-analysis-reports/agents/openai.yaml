@@ -1,0 +1,3 @@
+interface:
+  display_name: "Research Code Analysis Reports"
+  short_description: "Write reader-first code analysis reports"

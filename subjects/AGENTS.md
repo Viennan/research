@@ -42,6 +42,10 @@ subjects/
 
 ## Writing
 
+- Before drafting or substantially revising a code analysis report, read
+  [research-code-analysis-reports](../.agents/skills/research-code-analysis-reports/SKILL.md). Use it to select the
+  reader path, design the report around the codebase's actual usage or runtime spine, and review evidence before
+  handoff.
 - Identify the source file's language before interpreting a construct, and keep TypeScript's compile-time rules
   separate from JavaScript's runtime semantics; see [Technical Analysis](../AGENTS.md).
 - Write for a reader who does not have the source open: state what was checked, what held, and what did not.
