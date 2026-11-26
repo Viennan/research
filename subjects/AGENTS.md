@@ -11,6 +11,10 @@ subjects/
     └── <subject>/
         ├── README.md        # question or scope, status, source index
         ├── sources/         # this subject's Refs into imported external revisions
+        ├── modules/         # optional module-level studies
+        │   └── <module>/
+        │       ├── user-guide.md
+        │       └── implementation.md
         └── <angle>.md       # findings, comparisons, reproductions, open questions
 ```
 
@@ -22,8 +26,10 @@ subjects/
   (`planned`, `active`, `paused`, or `done`), and that subject's source index.
 - `sources/` holds the Refs this subject reads: one directory per pinned source, created through the Twin Skill. It is
   the only managed path inside a subject directory; create it on first use and never edit inside it.
-- Further documents sit beside it, named for the angle they cover — findings, comparisons, reproductions, open
-  questions.
+- Cross-module documents sit beside the subject entry point, named for the system path or question they cover.
+- Module-level studies live under `modules/<module>/` when the subject has a module map. A substantial module gets a
+  consumer-facing `user-guide.md` and an `implementation.md`; a small module may combine them when the subject index
+  explains why. Other findings, comparisons, reproductions, and open questions remain beside the entry point.
 
 ## Source Index
 
@@ -44,8 +50,9 @@ subjects/
 
 - Before drafting or substantially revising a code analysis report, read
   [research-code-analysis-reports](../.agents/skills/research-code-analysis-reports/SKILL.md). Use it to select the
-  reader path, design the report around the codebase's actual usage or runtime spine, and review evidence before
-  handoff.
+  cross-module or module scope, keep consumer and implementation reports distinct where needed, make concepts and
+  source identifiers navigable, explain design before citing source as evidence, integrate concept relationships into
+  the argument, ensure a cross-module report's load-bearing modules have reports, and review evidence before handoff.
 - Identify the source file's language before interpreting a construct, and keep TypeScript's compile-time rules
   separate from JavaScript's runtime semantics; see [Technical Analysis](../AGENTS.md).
 - Write for a reader who does not have the source open: state what was checked, what held, and what did not.

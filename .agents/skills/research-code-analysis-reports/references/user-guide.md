@@ -1,19 +1,37 @@
-# User Guide Reports
+# User and Consumer Guide Reports
 
-Use this reference when the reader needs to understand and use a codebase or framework without first reading its
-implementation.
+Use this reference when the reader needs to understand and use a module, codebase, or framework without first reading
+its implementation. A module's user may also be another module: its user report should state the usage model and
+knowledge that downstream modules rely on.
 
 ## Outcome
 
-The guide should let a new user complete the normal workflow and predict common runtime behavior from the document
-alone. It is a user manual, not a renamed internal design note.
+The guide should let a consumer complete the normal workflow and predict common runtime behavior from the document
+alone. It is a user manual, including when the consumer is another module, not a renamed internal design note.
+
+The report should also establish the design promises that its implementation companion must explain: the concepts a
+consumer works with, what those concepts own, which invariants the consumer can rely on, and which extension seams are
+intended. This is a conceptual user model, not an API dump.
 
 Do not assume the reader knows the source language's advanced features, the repository's vocabulary, or the order in
 which its components become relevant. Introduce each concept at the point where the workflow first depends on it.
 
+For an internal module, begin by identifying who consumes its constructed usage model. Cover the call forms,
+configuration, return values, ownership, lifecycle, and failure guarantees those consumers must know. Private helpers
+belong in the implementation report unless they change how a consumer must use the module.
+
 Existing official documentation is an authority for facts and terminology, not a ready-made report outline. Reuse its
 accurate material, then fill the reader gaps it leaves: complete workflow, runtime/type connections, background,
 failure behavior, limitations, and small working cases.
+
+Link each subject-specific term or user-visible capability when it first enters the workflow. Prefer the package,
+declaration, configuration, or entry-point location that defines it. If the same concept needs both user guidance and
+implementation navigation, choose the first link by the reader's task and add a separate source link when later
+explaining implementation behavior.
+
+When an implementation companion exists, link it at the point where a consumer promise becomes hard to understand
+without design knowledge. State what the implementation report explains; do not make readers guess which document
+answers the next question.
 
 ## Cover the Complete Path
 
@@ -32,6 +50,12 @@ Follow a realistic path from zero to a working extension or application. Dependi
 
 Include a concept only when the normal workflow requires it or when omitting it would make later behavior surprising.
 Advanced features may be summarized with a pointer to authoritative API documentation instead of expanded in full.
+
+At natural workflow boundaries, connect the concepts in prose and state what the next step consumes or produces. Avoid
+adding a repeated summary heading after every subsection.
+
+Prefer a small running example or a concept table that shows identity, ownership, input, output, and lifetime. A user
+report should leave the reader with a usable mental model, not a collection of names.
 
 ## Choose Simple Cases
 
@@ -58,4 +82,6 @@ For a hidden binding or dispatch rule, answer:
 ## Add a Practical Restatement
 
 End substantial guides with compact rules, diagnostics, or a decision sequence that helps a reader recover from the
-manual. These should synthesize the preceding explanation, not introduce a second checklist ritual.
+manual. Include the key-concept synthesis required by the main Skill, explaining ownership, lifecycle, normal use, and
+the relationships that matter to a consumer. This should synthesize the preceding explanation, not introduce a second
+checklist ritual.
