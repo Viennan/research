@@ -11,10 +11,6 @@ subjects/
     └── <subject>/
         ├── README.md        # question or scope, status, source index
         ├── sources/         # this subject's Refs into imported external revisions
-        ├── modules/         # optional module-level studies
-        │   └── <module>/
-        │       ├── user-guide.md
-        │       └── implementation.md
         └── <angle>.md       # findings, comparisons, reproductions, open questions
 ```
 
@@ -26,10 +22,11 @@ subjects/
   (`planned`, `active`, `paused`, or `done`), and that subject's source index.
 - `sources/` holds the Refs this subject reads: one directory per pinned source, created through the Twin Skill. It is
   the only managed path inside a subject directory; create it on first use and never edit inside it.
-- Cross-module documents sit beside the subject entry point, named for the system path or question they cover.
-- Module-level studies live under `modules/<module>/` when the subject has a module map. A substantial module gets a
-  consumer-facing `user-guide.md` and an `implementation.md`; a small module may combine them when the subject index
-  explains why. Other findings, comparisons, reproductions, and open questions remain beside the entry point.
+- Research documents sit beside the subject entry point and are named for the reader question or design angle they
+  cover. Do not impose user-guide, implementation, module, or cross-module document categories when a content-led
+  structure reads better.
+- One report may explain a single module, a parent module coordinating children, or a system path spanning several
+  modules. Its scope is determined by the concept space and workflow a reader needs, not by a required folder shape.
 
 ## Source Index
 
@@ -50,9 +47,8 @@ subjects/
 
 - Before drafting or substantially revising a code analysis report, read
   [research-code-analysis-reports](../.agents/skills/research-code-analysis-reports/SKILL.md). Use it to select the
-  cross-module or module scope, keep consumer and implementation reports distinct where needed, make concepts and
-  source identifiers navigable, explain design before citing source as evidence, integrate concept relationships into
-  the argument, ensure a cross-module report's load-bearing modules have reports, and review evidence before handoff.
+  reader path, establish the problem and concept space, explain the solution workflow and data flow, bridge the design
+  to annotated source evidence, and review the result for completeness before handoff.
 - Identify the source file's language before interpreting a construct, and keep TypeScript's compile-time rules
   separate from JavaScript's runtime semantics; see [Technical Analysis](../AGENTS.md).
 - Write for a reader who does not have the source open: state what was checked, what held, and what did not.

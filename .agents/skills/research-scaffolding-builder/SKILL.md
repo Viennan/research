@@ -1,6 +1,6 @@
 ---
 name: research-scaffolding-builder
-description: Maintain this repository's Agent scaffolding: the AGENTS.md hierarchy, scoped AGENTS.md files, and the Skills this scaffolding creates and owns. Use before changing any of those artifacts.
+description: "Maintain this repository's Agent scaffolding: the AGENTS.md hierarchy, scoped AGENTS.md files, and the Skills this scaffolding creates and owns. Use before changing any of those artifacts."
 ---
 
 # Research Scaffolding Builder

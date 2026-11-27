@@ -619,7 +619,7 @@ ctx.on('demo/transform', async (input, next) => {
 <a id="guide-9"></a>
 ## 9 应用装配、来源与隔离
 
-在 dsh 中，插件通常不是由手写的 `new Context()` 启动，而由 loader 从配置树组合：
+在 dsh 中，插件通常不是由手写的 `new Context()` 启动，而由 loader 从配置树组合。Loader 自身的 entry 身份、导入、更新和 readiness 设计见 [Cordis Loader 报告](loader.md)：
 
 ```yaml
 - id: greeter

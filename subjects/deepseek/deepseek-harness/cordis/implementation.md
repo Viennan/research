@@ -561,7 +561,7 @@ EventsService 构造时建立了两个特殊 listener：
 <a id="impl-9"></a>
 ## 9 Loader 与 Cordis 的边界
 
-Loader 不是核心解析器的一部分，但当前 revision 的三个行为会直接影响实现理解。
+Loader 不是核心解析器的一部分，但当前 revision 的三个行为会直接影响实现理解。Loader 自身的配置树、模块导入、Fiber 映射和更新模型见 [Cordis Loader 报告](loader.md)。
 
 ### 9.1 Fiber 身份
 

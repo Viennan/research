@@ -1,99 +1,228 @@
-# DeepSeek Harness 研究总图
+# DeepSeek Harness 研究导览
 
-本目录研究固定 revision `dsh-v0.2.1-rc.3` 中的 [DeepSeek Harness](../sources/deepseek-harness/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，并建立在已完成的 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 研究之上。本文给出一张研究与阅读路线，不替代跨模块报告和模块报告。
+本目录研究固定 revision `dsh-v0.2.1-rc.3` 中的 [DeepSeek Harness](../sources/deepseek-harness/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。Cordis 基础研究已经完成，DSH 本体研究重新从整体导航开始。
 
-这套材料分成三层：
+本文不承担具体设计分析的职责。它回答三个问题：DSH 是什么，应该沿什么顺序理解，以及每一阶段需要产出怎样的研究报告。
 
-| 层级 | 回答的问题 | 当前入口 |
+## 研究材料的形式
+
+DSH 的代码量已经不适合靠逐行阅读建立整体认知。每篇研究报告应尽量重建产生代码所需的设计信息：
+
+1. 系统要解决的问题和约束；
+2. 解决问题的概念空间；
+3. 这些概念如何组成主工作流和数据流；
+4. 实现如何承接设计，包括关键源码、伪代码和注释；
+5. 哪些失败、边界和代价来自该设计。
+
+报告不按 `user-guide`、`implementation` 或 `cross-module` 固定分类。使用说明和实现说明只是两类内容；它们可以在同一篇报告中，也可以按读者路径拆分。模块、父模块和跨模块系统同样只是研究范围，不是目录模板。
+
+## DSH 是什么
+
+DSH 是建立在 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 之上的 agent harness。它把模型适配、会话历史、Agent 控制、工具、执行环境、持久化、安全策略和产品界面都放进一棵可配置的 [plugin tree](../sources/deepseek-harness/docs/architecture.md#L15)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。
+
+因此，DSH 的设计不能只从一个“核心类”理解。至少有五个相互约束的层面：
+
+| 层面 | 核心问题 | 典型对象 |
 |---|---|---|
-| 研究总图 | DSH 由哪些研究路线组成，应该按什么顺序读？ | 本文 |
-| 跨模块报告 | 一项系统能力如何穿过多个模块并形成外部使用模型？ | [启动组合](composition.md) |
-| 模块报告 | 单个模块向消费者承诺什么，内部又如何实现？ | [模块索引](modules/README.md) |
+| 组合与启动 | 一个产品 profile 如何成为运行中的 Host 和 Client 插件树？ | [profile](../sources/deepseek-harness/packages/boot/app-boot/src/profile.ts#L89)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[bundle](../sources/deepseek-harness/packages/bundle/README.md#L10)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[patch](../sources/deepseek-harness/vendor/include/src/index.ts#L57)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Loader](../cordis/loader.md)（[源码](../sources/deepseek-harness/vendor/loader/src/index.ts#L77)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->） |
+| 状态与历史 | 什么事实定义了 Session，模型历史如何从事实派生？ | [Session](../sources/deepseek-harness/packages/core/session/src/index.ts#L522)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、event、projection、persistence |
+| Agent 控制 | 一条用户输入如何经过 turn、step、模型请求和工具调用继续推进？ | [AgentLoop](../sources/deepseek-harness/packages/core/agent-loop/src/index.ts#L341)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[inbox](../sources/deepseek-harness/packages/core/agent/src/runtime-types.ts#L48)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[scope](../sources/deepseek-harness/packages/core/scope/src/index.ts#L105)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> |
+| 模型与能力 I/O | 一次请求由哪些 prompt、schema、消息和 provider 组成？ | [system prompt](../sources/deepseek-harness/packages/core/system-prompt/src/index.ts#L429)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[LLM](../sources/deepseek-harness/packages/llm/llm/src/index.ts#L354)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[tools](../sources/deepseek-harness/packages/core/tools/src/index.ts#L808)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> |
+| 执行与产品边界 | 能力在哪里执行，Host 状态如何成为不同产品 surface？ | filesystem、shell、sandbox、[Web Client](../sources/deepseek-harness/docs/subsystems/web-client.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、SDK、ACP、Desktop |
 
-## 怎么读
+这些层面之间最重要的关系不是“目录相邻”，而是所有权和状态交接：
 
-不同读者不需要以同一顺序消费全部材料。
+- profile、bundle 和 patch 决定装入什么；
+- package resolution 和 Loader 决定模块从哪里来、何时可以 activate；
+- Session 把运行事实变成可重建的历史；
+- AgentLoop 依据 Session 和可用能力推进下一步；
+- 具体 provider 决定模型和外部能力怎样实现；
+- Host/Client 边界决定同一产品语义怎样到达不同界面。
 
-- **第一次了解 DSH**：先读本文，再读[启动组合](composition.md)；遇到 CLI、app-boot、patch 或 Client modules 概念时，打开对应模块报告补足细节。
-- **要配置或运维 DSH**：从[启动组合](composition.md)的 profile、patch、失败和重载部分开始，再读 [app-cli 用户指南](modules/app-cli/user-guide.md)和 [app-boot 用户指南](modules/app-boot/user-guide.md)。
-- **要修改或排查启动机制**：读[启动组合](composition.md)后，继续读 app-cli、app-boot 和 client-modules 的实现分析，最后按源码阅读顺序下钻。
-- **要评审整体设计**：先看本文的概念地图，再沿跨模块报告阅读模块 handoff，最后用模块实现报告核对关键不变量。
+具体报告必须把上述关系展开为概念空间和主工作流。本文只提供导航，不提前替代这些分析。
 
-跨模块报告既有实现路径，也有“只有跨越多个模块才成立”的用户知识。例如“user patch 为什么能覆盖 bundle 插入的 row”无法只靠一个模块讲清；它同时涉及 profile 层加载、patch 应用顺序、runtime resolution 和 Loader 激活。模块报告负责把每一段讲实，跨模块报告负责把它们接成可运行的路径。
+## Cordis 基础
 
-## DSH 的工作模型
+Cordis 是 DSH 的运行时底座。DSH 中反复出现的 Context、Service、Fiber、effect、Loader 和 scope 都需要先掌握。
 
-一个正在运行的 DSH Host 是配置组合出来的 [plugin tree](../sources/deepseek-harness/docs/architecture.md#L15)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。[profile](../sources/deepseek-harness/packages/boot/app-boot/src/profile.ts#L89)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 选择 [bundle](../sources/deepseek-harness/packages/bundle/README.md#L10)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，bundle 提供 [patch](../sources/deepseek-harness/vendor/include/src/index.ts#L57)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，patch 最终改写 Loader rows。这个来源链解决“启动时装配什么”，却不等于运行时已经可用。
+已有研究：
 
-运行时真正的活动对象是 [Context](../sources/deepseek-harness/vendor/cordis/src/context.ts#L42)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Service](../sources/deepseek-harness/vendor/cordis/src/service.ts#L11)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 和 [Fiber](../sources/deepseek-harness/vendor/cordis/src/fiber.ts#L184)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。Loader 先把每行配置变成 entry，再根据 service injection 决定 activation。[app-boot](../sources/deepseek-harness/packages/boot/app-boot/README.md#L12)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 在这一层之上加入 profile 组合、package resolution 和 DSH 自己的 required-startup 判定。
+- [Cordis 用户使用手册](../cordis/user-guide.md)：从插件作者角度解释 plugin、Service、inject、配置、事件、生命周期、隔离和应用装配。
+- [Cordis Loader 设计报告](../cordis/loader.md)：解释配置 entry、模块导入、Fiber 映射、普通/volatile 更新、文件型树和 readiness 边界。
+- [Cordis 实现分析](../cordis/implementation.md)：解释生命周期状态机、依赖 epoch、Context 解析、服务视图、撤销栈和 Loader 边界。
 
-模型可见的事实最终汇入 [Session](../sources/deepseek-harness/packages/core/session/src/index.ts#L522)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->；[AgentLoop](../sources/deepseek-harness/packages/core/agent-loop/src/index.ts#L341)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 从 inbox、[turn 和 step](../sources/deepseek-harness/docs/architecture.md#L79)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 推进请求，调用 [LLM](../sources/deepseek-harness/packages/llm/llm/src/index.ts#L354)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 和 [tools](../sources/deepseek-harness/packages/core/tools/src/index.ts#L808)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，再把结果写回 Session。能力替换通过 [capability seam](../sources/deepseek-harness/docs/architecture.md#L130)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 表达，Agent 级差异通过 [scope](../sources/deepseek-harness/packages/core/scope/src/index.ts#L105)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 和 preset 表达。
-
-这里最容易形成的误解是把“同一套 package”当成“同一棵树”。Web Host 和 [Web Client](../sources/deepseek-harness/docs/subsystems/web-client.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 实际运行在两个进程环境、两个 Context 和两个 Loader 中；Host 生成 [boot graph](../sources/deepseek-harness/packages/client/modules/src/client/manifest.ts#L94)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，浏览器再用自己的插件树解释它。
-
-**核心洞察：DSH 的可扩展性来自“来源、装配、运行时状态”三层分离。** Profile 和 patch 是来源层，Loader rows 和 module resolution 是装配层，Context、Fiber 和 Session 是运行状态层。大多数看起来相似的“加载失败”，实际发生在不同层。
+这三篇是后续 DSH 报告的运行时前提。DSH 报告不重复解释 Cordis；需要时链接回这些研究。
 
 ## 研究路线
 
-研究按垂直切片推进。每个切片先写一篇跨模块报告，再补足沿途最影响理解的模块用户报告和实现报告；模块报告会反过来增强下一篇跨模块报告，而不是等到全部模块写完再开始综合。
+研究按可理解的设计单元推进，而不是按包目录逐项巡览。每个阶段都应先完成概念空间，再解释主工作流，最后连接源码实现。
 
-“不必一次完成所有模块”只限制整仓库的进度，不降低单篇跨模块报告的完整性标准。当一篇跨模块报告宣称完成时，其主干上的 load-bearing modules 必须已经有 user/implementation 报告，或在模块索引中说明由哪个已有研究承接。
+### 第一阶段：DSH 系统组合与启动
 
-| 顺序 | 跨模块问题 | 模块重点 | 当前状态 |
-|---|---|---|---|
-| 0 | [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 如何提供 plugin、Context、Service、Fiber、effect 和 Loader？ | Cordis 核心运行机制 | 已完成独立研究 |
-| 1 | [`dsh`](../sources/deepseek-harness/apps/cli/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> [`<profile>`](../sources/deepseek-harness/packages/boot/app-boot/src/profile.ts#L89)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 如何变成 Host/Client 插件树？ | [CLI](../sources/deepseek-harness/apps/cli/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、app-boot、[Include](../sources/deepseek-harness/vendor/include/src/index.ts#L158)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->/[Loader](../sources/deepseek-harness/docs/cordis-primer.md#L37)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[client-modules](../sources/deepseek-harness/packages/client/modules/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 启动组合和三个启动模块报告已完成首轮 |
-| 2 | Session 如何成为模型历史的唯一事实源？ | [session](../sources/deepseek-harness/packages/core/session/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[projection](../sources/deepseek-harness/packages/session/session-projection/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[persistence](../sources/deepseek-harness/packages/session/session-persistence/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[migration](../sources/deepseek-harness/packages/session/session-format/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 3 | 用户输入如何经过 AgentLoop 形成 turn/step 和 tool loop？ | [agent](../sources/deepseek-harness/packages/core/agent/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[agent-loop](../sources/deepseek-harness/packages/core/agent-loop/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[inbox](../sources/deepseek-harness/packages/core/agent/src/runtime-types.ts#L48)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[scope](../sources/deepseek-harness/packages/core/scope/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 4 | prompt、LLM stream 和 tool schema 如何组成一次请求？ | [system-prompt](../sources/deepseek-harness/packages/core/system-prompt/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[llm](../sources/deepseek-harness/packages/llm/llm/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[tools](../sources/deepseek-harness/packages/core/tools/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 5 | 工具如何受策略约束并影响外部世界？ | [fs](../sources/deepseek-harness/packages/fs/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[shell](../sources/deepseek-harness/packages/shell/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[subprocess](../sources/deepseek-harness/packages/subprocess/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[sandbox](../sources/deepseek-harness/packages/sandbox/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[approval](../sources/deepseek-harness/packages/interaction/user-approval/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 6 | 长任务、多 Agent 和工作流如何复用单 Agent 机制？ | [compaction](../sources/deepseek-harness/packages/compaction/compaction/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[subagent](../sources/deepseek-harness/packages/subagent/subagent/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[goal](../sources/deepseek-harness/packages/goal/goal/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[workflow](../sources/deepseek-harness/packages/workflow/workflow/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[jobs](../sources/deepseek-harness/packages/jobs/jobs/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 7 | Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义？ | [API](../sources/deepseek-harness/packages/api/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Remote](../sources/deepseek-harness/docs/subsystems/web-client.md#L28)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Client plugins](../sources/deepseek-harness/docs/subsystems/web-client.md#L5)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[surface bundles](../sources/deepseek-harness/packages/bundle/README.md#L10)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> | 待开始 |
-| 8 | DSH 的整体设计有哪些边界、代价与可扩展点？ | 综合跨模块与模块报告 | 待开始 |
+**研究问题**
 
-顺序不是“先读完全部包再综合”。更有效的方式是每次选择一个可观察操作，例如一次 profile 启动、一轮模型请求或一次工具调用；先形成跨模块路径，再判断哪几个模块的概念已经成为理解瓶颈，立即补写对应模块报告。
+一个 `dsh <profile>` 如何从产品配置变成可运行的 Host 插件树，并在 Web 场景下继续生成 Client 插件树？
 
-## 当前启动切片
+**必须先建立的概念空间**
 
-当前跨模块报告是[启动组合](composition.md)。它回答一条系统路径：从 launcher 读取 profile，到 bundle/patch 形成 rows，再到 Host Loader 激活和 Web Client 树生成。
+- profile、bundle、bundle patch、用户 patch；
+- patch 层、entry row、Include、group；
+- runtime package resolution；
+- Loader entry、activation、readiness；
+- Host tree、Client roster、boot graph；
+- 失败分类：来源缺失、配置错误、optional activation failure、required startup failure。
 
-启动切片的 load-bearing modules 已经有对应模块报告：
-
-- [app-cli 用户指南](modules/app-cli/user-guide.md)和[实现分析](modules/app-cli/implementation.md)：launcher 参数、dispatch、profile runner、退出和 package management。
-- [app-boot 用户指南](modules/app-boot/user-guide.md)和[实现分析](modules/app-boot/implementation.md)：profile、patch、runtime resolution、boot admission 与 recomposition。
-- [client-modules 用户指南](modules/client-modules/user-guide.md)和[实现分析](modules/client-modules/implementation.md)：Host Client roster、WebBootGraph、bundle route 和 browser module system。
-- Cordis Include/Loader 由已有的 [Cordis 用户指南](../cordis/user-guide.md)和[实现分析](../cordis/implementation.md)承接。
-
-跨模块报告只保留这些模块之间的 handoff 和用户需要知道的组合规则，模块内部概念由对应报告展开。后续即使启动路径继续扩展，也先更新这些模块报告，再反向校准 composition，而不是继续把细节堆回总图。
-
-## 概念地图
-
-DSH 的概念关系可以由四个问题串起来。
-
-**谁决定装什么？** Profile 持有 bundle 顺序和用户 patch；bundle 分发 patch 与代码；patch 生成 entry rows。这个问题属于来源层。
-
-**谁让 rows 真正运行？** Runtime resolution 决定 import 落到哪个 package，Loader 决定 entry 何时 activate，app-boot 的 startup audit 决定这棵树是否构成可用应用。这个问题属于装配层。
-
-**运行时事实保存在哪里？** Session 保存输入、模型输出、工具结果和生命周期事件；projection 从 Session 派生可读状态；AgentLoop 从 Session 派生下一次请求。这个问题属于状态层。
-
-**能力如何到达模型和外部世界？** AgentLoop 通过 LLM adapter 发请求，通过 tool registry 执行能力；filesystem、shell、sandbox、subagent 等通过 capability seam 替换实现。这个问题属于能力层。
+**主工作流**
 
 ```text
-profile + bundle + patch
-        ↓ source layer
-runtime resolution + Loader + startup audit
-        ↓ assembly layer
-Host Context / Service / Fiber
-        ↓ runtime layer
-AgentLoop → LLM / tools → Session facts
-        ↓
-Client boot graph → browser Client tree
+launcher invocation
+→ profile source
+→ ordered patch composition
+→ effective rows
+→ package topology
+→ Host Loader activation
+→ startup audit
+→ surface readiness
+→ optional Client roster/graph boot
 ```
 
-这张图不是完整架构，而是本目录的阅读导航：先理解每一层的一个可观察操作，再用模块报告补足层内概念，最后回到跨模块报告解释层与层之间的交接。
+**需要回答的设计问题**
 
-## 下一轮工作
+- 为什么 profile 不保存最终插件树，而要每次组合？
+- 为什么 package resolution 和 service activation 是两张图？
+- patch 覆盖为何是字段级替换而不是深合并？
+- startup audit 为什么必须晚于 Loader settle？
+- 哪些变化只需重组合，哪些需要重启？
 
-下一篇跨模块报告应进入 Session。Session 是启动之后的第一条持久状态链，也是 AgentLoop、compaction、resume、fork、UI 和 telemetry 的共同基础。与 Session 同步推进的模块报告至少包括 session 本体、projection 和 persistence；如果读代码时发现 AgentLoop 对 Session 的读取规则已成为理解瓶颈，就提前补写 AgentLoop 的模块用户报告。
+### 第二阶段：Session 历史模型
 
-当前不预建空的模块目录。只有在真实概念需要独立承载时，才在 [modules](modules/) 下创建模块文件夹和两份报告，并同步更新本总图与模块索引。
+**研究问题**
+
+为什么 Session 能成为模型可见事实的唯一来源，并同时支撑 resume、fork、持久化、UI 和 telemetry？
+
+**概念空间重点**
+
+- Session、Session event envelope、event map；
+- surface、surface replacement、derived message；
+- request header、tool history；
+- projection；
+- persistence、flush、resume、fork、format migration；
+- durability checkpoint 和 interrupted-turn repair。
+
+**主工作流**
+
+```text
+typed event append
+→ frozen durable event
+→ surface/projection update
+→ derive model messages
+→ persistence checkpoint
+→ resume/fork replay
+```
+
+### 第三阶段：Agent 控制与 turn/step
+
+**研究问题**
+
+一条用户输入如何进入 Agent，经过 inbox、turn、step、模型流和工具调用，最终稳定地结束或继续下一轮？
+
+**概念空间重点**
+
+- Agent、AgentHandle、AgentFactory；
+- inbox、next-turn/next-step 输入；
+- turn、step、request series；
+- pre-step decision；
+- assistant stream settlement；
+- cancellation、retry、error recovery；
+- agent-scoped registration。
+
+### 第四阶段：Prompt、LLM 与 Tools
+
+**研究问题**
+
+一次模型请求由哪些部分组成，provider 如何流式返回结果，工具调用如何被保护、执行和回写？
+
+**概念空间重点**
+
+- prompt section、runtime context、tool schema；
+- model route、adapter、prepared call；
+- stream chunk、block assembly、assistant attempt；
+- tool definition、guard、execution pipeline、result；
+- approval、timeout、parallel/exclusive dispatch。
+
+### 第五阶段：执行世界与 capability seams
+
+**研究问题**
+
+同一套 agent 能力如何通过可替换的 filesystem、shell、subprocess、sandbox、MCP、LSP、skill 和 remote providers 在不同环境执行？
+
+**概念空间重点**
+
+- Service Definition / Provider / Consumer；
+- local、sandbox、SSH execution world；
+- path identity、workspace root、permission mode；
+- tool-to-capability translation；
+- failure containment and redaction。
+
+### 第六阶段：长任务与多 Agent
+
+**研究问题**
+
+compaction、goal、schedule、jobs、subagent 和 workflow 如何复用同一 Session 与 AgentLoop 模型，而不各自形成互不兼容的运行时？
+
+**概念空间重点**
+
+- context budget and compaction；
+- durable goal；
+- delegated child identity 和 parent relation；
+- fork vs spawn；
+- background job ownership；
+- workflow execution and checkpointing。
+
+### 第七阶段：产品 surfaces
+
+**研究问题**
+
+Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有不同的输入输出、生命周期和 Client 组合？
+
+**概念空间重点**
+
+- profile bundles per surface；
+- Host/Client split；
+- Typert Remote；
+- Client module graph；
+- Session follow and reconnect；
+- headless/SDK/ACP process contracts；
+- Desktop carrier and packaged runtime。
+
+### 第八阶段：整体设计复盘
+
+在主要子系统分析完成后，回到全局回答：
+
+- DSH 用哪些概念解决 agent harness 的不确定性？
+- 哪些设计承诺贯穿 Session、AgentLoop、capability seam 和 surface？
+- 哪些复杂度来自必要的协调，哪些是当前实现债务？
+- 新能力应该落在哪一层，何时需要新的 concept 或 protocol，而不是继续增加条件分支？
+
+## 单篇报告的完成标准
+
+每篇 DSH 报告至少应做到：
+
+1. 开头说明它解决的问题和适用读者；
+2. 清楚定义概念空间，包括字段、身份、所有权、生命周期和关系；
+3. 画出或写出主工作流和数据流；
+4. 使用缩减源码、伪代码或图，把设计与实现连起来；
+5. 在主干建立后再解释失败、并发、取消、恢复和兼容性；
+6. 结尾用概念关系收束全文，并给出源码阅读入口。
+
+报告可以同时包含使用、设计和实现内容。只要读者能沿一条清晰的认知路径前进，就不需要为了“分类正确”拆成固定的两类文档。
+
+跨模块或父模块报告完成前，必须补齐或校准其主路径上承载核心概念的子模块报告。跨模块概念第一次作为实质内容出现时，应优先链接到对应的子模块报告，同时保留固定 revision 的源码定义作为证据。
+
+## 当前状态与下一步
+
+- Cordis 基础研究：已完成。
+- DSH 本体研究：重新开始，旧的启动组合和子模块报告已退役。
+- 下一篇报告：DSH 系统组合与启动。
+
+下一篇报告的第一任务不是列出 app-boot、launcher、Loader 或 client-modules 的目录，而是建立这组概念及其协作关系。完成概念空间后，再沿 launcher 到 Host/Client tree 的主流程逐步展开源码证据。
