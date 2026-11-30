@@ -26,7 +26,7 @@ subjects/
   cover. Do not impose user-guide, implementation, module, or cross-module document categories when a content-led
   structure reads better.
 - One report may explain a single module, a parent module coordinating children, or a system path spanning several
-  modules. Its scope is determined by the concept space and workflow a reader needs, not by a required folder shape.
+  modules. Its scope is determined by the domain model and workflow a reader needs, not by a required folder shape.
 
 ## Source Index
 
@@ -47,8 +47,8 @@ subjects/
 
 - Before drafting or substantially revising a code analysis report, read
   [research-code-analysis-reports](../.agents/skills/research-code-analysis-reports/SKILL.md). Use it to select the
-  reader path, establish the problem and concept space, explain the solution workflow and data flow, bridge the design
-  to annotated source evidence, and review the result for completeness before handoff.
+  reader path, define the problem, domain entities and services, build a progressive explanation of workflows and data
+  flow, bridge the design to annotated source evidence, and review completeness before handoff.
 - Identify the source file's language before interpreting a construct, and keep TypeScript's compile-time rules
   separate from JavaScript's runtime semantics; see [Technical Analysis](../AGENTS.md).
 - Write for a reader who does not have the source open: state what was checked, what held, and what did not.

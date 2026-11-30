@@ -1,3 +1,3 @@
 interface:
   display_name: "Research Code Analysis Reports"
-  short_description: "Recover design concepts and bridge them to source"
+  short_description: "Recover domain models and bridge them to source"

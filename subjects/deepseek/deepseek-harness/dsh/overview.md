@@ -9,8 +9,8 @@
 DSH 的代码量已经不适合靠逐行阅读建立整体认知。每篇研究报告应尽量重建产生代码所需的设计信息：
 
 1. 系统要解决的问题和约束；
-2. 解决问题的概念空间；
-3. 这些概念如何组成主工作流和数据流；
+2. 解决方案中的领域实体、服务与统一语言；
+3. 这些实体和服务如何组成主工作流与数据流；
 4. 实现如何承接设计，包括关键源码、伪代码和注释；
 5. 哪些失败、边界和代价来自该设计。
 
@@ -39,7 +39,7 @@ DSH 是建立在 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<
 - 具体 provider 决定模型和外部能力怎样实现；
 - Host/Client 边界决定同一产品语义怎样到达不同界面。
 
-具体报告必须把上述关系展开为概念空间和主工作流。本文只提供导航，不提前替代这些分析。
+具体报告必须先把上述关系展开为可逐项说明的领域实体、服务和统一语言，再解释主工作流。本文只提供导航，不提前替代这些分析。
 
 ## Cordis 基础
 
@@ -55,7 +55,7 @@ Cordis 是 DSH 的运行时底座。DSH 中反复出现的 Context、Service、F
 
 ## 研究路线
 
-研究按可理解的设计单元推进，而不是按包目录逐项巡览。每个阶段都应先完成概念空间，再解释主工作流，最后连接源码实现。
+研究按可理解的设计单元推进，而不是按包目录逐项巡览。每个阶段都应先建立领域模型与统一语言，再解释主工作流，最后连接源码实现。
 
 ### 第一阶段：DSH 系统组合与启动
 
@@ -63,7 +63,7 @@ Cordis 是 DSH 的运行时底座。DSH 中反复出现的 Context、Service、F
 
 一个 `dsh <profile>` 如何从产品配置变成可运行的 Host 插件树，并在 Web 场景下继续生成 Client 插件树？
 
-**必须先建立的概念空间**
+**必须先建立的领域模型**
 
 - profile、bundle、bundle patch、用户 patch；
 - patch 层、entry row、Include、group；
@@ -100,7 +100,7 @@ launcher invocation
 
 为什么 Session 能成为模型可见事实的唯一来源，并同时支撑 resume、fork、持久化、UI 和 telemetry？
 
-**概念空间重点**
+**领域模型重点**
 
 - Session、Session event envelope、event map；
 - surface、surface replacement、derived message；
@@ -126,7 +126,7 @@ typed event append
 
 一条用户输入如何进入 Agent，经过 inbox、turn、step、模型流和工具调用，最终稳定地结束或继续下一轮？
 
-**概念空间重点**
+**领域模型重点**
 
 - Agent、AgentHandle、AgentFactory；
 - inbox、next-turn/next-step 输入；
@@ -142,7 +142,7 @@ typed event append
 
 一次模型请求由哪些部分组成，provider 如何流式返回结果，工具调用如何被保护、执行和回写？
 
-**概念空间重点**
+**领域模型重点**
 
 - prompt section、runtime context、tool schema；
 - model route、adapter、prepared call；
@@ -156,7 +156,7 @@ typed event append
 
 同一套 agent 能力如何通过可替换的 filesystem、shell、subprocess、sandbox、MCP、LSP、skill 和 remote providers 在不同环境执行？
 
-**概念空间重点**
+**领域模型重点**
 
 - Service Definition / Provider / Consumer；
 - local、sandbox、SSH execution world；
@@ -170,7 +170,7 @@ typed event append
 
 compaction、goal、schedule、jobs、subagent 和 workflow 如何复用同一 Session 与 AgentLoop 模型，而不各自形成互不兼容的运行时？
 
-**概念空间重点**
+**领域模型重点**
 
 - context budget and compaction；
 - durable goal；
@@ -185,7 +185,7 @@ compaction、goal、schedule、jobs、subagent 和 workflow 如何复用同一 S
 
 Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有不同的输入输出、生命周期和 Client 组合？
 
-**概念空间重点**
+**领域模型重点**
 
 - profile bundles per surface；
 - Host/Client split；
@@ -202,14 +202,14 @@ Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有�
 - DSH 用哪些概念解决 agent harness 的不确定性？
 - 哪些设计承诺贯穿 Session、AgentLoop、capability seam 和 surface？
 - 哪些复杂度来自必要的协调，哪些是当前实现债务？
-- 新能力应该落在哪一层，何时需要新的 concept 或 protocol，而不是继续增加条件分支？
+- 新能力应该落在哪一层，何时需要新的领域实体、服务或 protocol，而不是继续增加条件分支？
 
 ## 单篇报告的完成标准
 
 每篇 DSH 报告至少应做到：
 
 1. 开头说明它解决的问题和适用读者；
-2. 清楚定义概念空间，包括字段、身份、所有权、生命周期和关系；
+2. 逐个定义关键领域实体和服务，包括字段、身份、所有权、生命周期、操作和关系；
 3. 画出或写出主工作流和数据流；
 4. 使用缩减源码、伪代码或图，把设计与实现连起来；
 5. 在主干建立后再解释失败、并发、取消、恢复和兼容性；
@@ -217,7 +217,7 @@ Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有�
 
 报告可以同时包含使用、设计和实现内容。只要读者能沿一条清晰的认知路径前进，就不需要为了“分类正确”拆成固定的两类文档。
 
-跨模块或父模块报告完成前，必须补齐或校准其主路径上承载核心概念的子模块报告。跨模块概念第一次作为实质内容出现时，应优先链接到对应的子模块报告，同时保留固定 revision 的源码定义作为证据。
+跨模块或父模块报告完成前，必须补齐或校准其主路径上承载核心实体或服务的子模块报告。跨模块实体或服务第一次作为实质内容出现时，应优先链接到对应的子模块报告，同时保留固定 revision 的源码定义作为证据。
 
 ## 当前状态与下一步
 
@@ -225,4 +225,4 @@ Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有�
 - DSH 本体研究：重新开始，旧的启动组合和子模块报告已退役。
 - 下一篇报告：DSH 系统组合与启动。
 
-下一篇报告的第一任务不是列出 app-boot、launcher、Loader 或 client-modules 的目录，而是建立这组概念及其协作关系。完成概念空间后，再沿 launcher 到 Host/Client tree 的主流程逐步展开源码证据。
+下一篇报告的第一任务不是列出 app-boot、launcher、Loader 或 client-modules 的目录，而是逐个建立这组领域实体与服务，再用具体操作案例说明它们的协作。领域模型可用后，再沿 launcher 到 Host/Client tree 的主流程展开源码证据。

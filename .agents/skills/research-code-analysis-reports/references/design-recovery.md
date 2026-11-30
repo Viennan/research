@@ -15,67 +15,87 @@ Start from the requirement, not the source tree. Establish:
 This framing should be concrete enough that later design choices can be judged against it. Do not claim access to the
 authors' private intent; label reconstructed requirements as inference.
 
-## 2. Build the Concept Space
+## 2. Recover the Domain Model and Shared Language
 
-Identify the concepts that make the system coherent. A concept is more than a type name: it is a unit of meaning,
-state, ownership, and behavior.
+The purpose of this step is not to list nouns and move on. It is to establish the entities, values, services, and
+vocabulary a reader must use to understand later behavior without reopening the source.
 
-For each concept, capture:
+### 2.1 Separate entities, values, and services
 
-| Aspect | Question |
-|---|---|
-| purpose | what problem does it solve? |
-| fields / state | what does it own or carry? |
-| identity | how is it found, compared, scoped, or replaced? |
-| creation | which actor or workflow creates it? |
-| output | what does it expose or transform? |
-| lifecycle | when does it start, update, settle, and dispose? |
-| invariants | what must remain true? |
-| relationships | which concepts own, consume, select, or constrain it? |
+- An **entity** has an identity that remains meaningful while its state changes. It usually has a lifecycle,
+  invariants, or behavior tied to that identity.
+- A **value or record** has no independent lifecycle. Its meaning is the combination of its fields; replacing one
+  instance with an equivalent instance is not normally observable.
+- A **service** coordinates entities or exposes an operation that does not belong naturally to one entity. Its
+  responsibility is defined by the workflow or state transitions it owns.
 
-Use a concept table when several concepts share fields. Use real type excerpts when field precision matters. Use a
-small ownership or dependency diagram when relationships are not linear.
+These terms are diagnostic tools, not a required vocabulary. Do not rename a registry into an “aggregate” or a
+function into a “domain service” when that makes the explanation less direct.
 
-Do not reduce a concept to a one-line slogan. A reader who cannot predict how a concept behaves from its description
-does not yet have the concept model.
+### 2.2 Define every important entity in depth
 
-Record its consumer perspective alongside its implementation structure. State which module, application, plugin, or
-person consumes the concept, what it may rely on, and what remains an internal detail. When the consumer is another
-module, that module is the user for this purpose.
+Give each entity its own passage before presenting a summary table. Explain:
 
-### Generic example
+- its purpose and observable identity;
+- every load-bearing field, including where its value comes from and when it changes;
+- creation, normal transitions, and disposal;
+- the operations or behavior exposed on the entity;
+- invariants, invalid states, and failure conditions;
+- ownership and relationships to other entities, values, and services.
 
-For a job scheduler, a sufficient concept model might include:
+Prefer a reduced declaration using the source language, with comments that explain meaning:
 
-| Concept | Owned state | Identity | Relationship |
-|---|---|---|---|
-| Job | requested work, priority, status | `JobId` | queued in a Queue and assigned to a WorkerLease |
-| Queue | ordered pending jobs | logical queue name | selects the next Job |
-| WorkerLease | worker, expiration, heartbeat | `(JobId, WorkerId)` | prevents two workers from executing the same Job |
+```ts
+interface Job {
+  id: JobId                    // survives status and worker changes
+  priority: number             // influences selection, not identity
+  status: 'queued' | 'running' | 'done'
+  lease?: WorkerLease          // present only while a worker owns execution
+}
+```
 
-That table is useful because it predicts behavior: replacing a worker does not change the job identity; an expired
-lease permits reassignment; queue order is independent from job state.
+The excerpt is useful because the prose can now explain why `lease` is optional, what creates it, and which
+transitions remove it. Merely linking `Job` in source does not give the reader that model.
+
+### 2.3 Explain services through concrete operations
+
+For each important service, explain:
+
+- what responsibility it owns and what it does not own;
+- the public operations or service surface;
+- which entities and values those operations read or change;
+- inputs, outputs, side effects, ordering, and failure behavior;
+- one small case that follows data through an operation.
+
+For example, a scheduler's `submit` service may accept `JobSpec`, allocate a `JobId`, enqueue a `Job`, and return that
+identity. A separate `claim` operation may attach a `WorkerLease` without changing job identity. Describing those two
+cases is more useful than listing every method signature.
+
+Group methods by the responsibility they serve. Avoid a function catalogue, but also avoid hiding the service's
+surface behind a single abstract sentence.
+
+### 2.4 Use tables after the explanation
+
+A compact entity/service comparison table is useful for summarizing fields, identities, lifecycle states, or
+relationships after the reader understands them. It is not a substitute for the definitions. A correct table must
+preserve enough meaning that removing the surrounding prose would clearly make the report incomplete.
 
 ## 3. Build the Solution Workflow
 
-Once the concept space is clear, show how the concepts construct the solution:
+Once the domain model is usable, show how its services construct the solution:
 
 1. external input;
 2. identity and validation;
-3. state creation and ownership;
-4. main transformation or delegation;
+3. entity creation or selection;
+4. transformation or delegation between services;
 5. persistence or external side effect;
 6. settlement and cleanup.
 
-For each transition identify the state owner and the condition that causes the next step. Use a sequence or data-flow
-diagram when ownership changes repeatedly.
+For each transition identify the state owner and the condition that causes the next step. At each major handoff,
+briefly reconnect the service to the entity state established earlier. Use a sequence or data-flow diagram when
+ownership changes repeatedly.
 
-Start at the whole-system scale. Explain the main happy path before adding retries, cancellation, recovery, or
-optimization.
-
-At each major handoff, briefly reconnect the current concepts to those established earlier. The goal is continuity:
-the reader should know which concept owns the state, which one observes it, and why the next step is possible. Weave
-this into the narrative or a diagram rather than repeating a formulaic summary section.
+Start from a stable case before adding retries, cancellation, recovery, or optimization.
 
 ## 4. Bridge to Source
 
@@ -113,7 +133,7 @@ try {
 }
 ```
 
-The prose should explain the concept model this excerpt realizes. The code comments should not merely translate the
+The prose should explain the domain model this excerpt realizes. The code comments should not merely translate the
 syntax into prose.
 
 ## 5. Explain Difficult Paths After the Framework
@@ -135,7 +155,7 @@ Do not introduce a difficult-path section as an isolated function walkthrough.
 
 Usage-facing and implementation-facing explanations are complementary views:
 
-- the consumer view states the promises and concepts others may rely on;
+- the consumer view states the promises and vocabulary others may rely on;
 - the implementation view explains how those promises are made true.
 
 They may appear in one report or separate reports, whichever keeps the reader path clearer. When split, link the
@@ -144,17 +164,17 @@ companion at the point where the other mode becomes relevant.
 When usage is spread across several modules, a single report may still own the complete explanation. A parent module
 can be the right reader unit for its child modules.
 
-Before finishing a report that spans several modules, identify the child reports that own its load-bearing concepts
-and write or calibrate them. On the first substantive appearance of such a concept, link both its source definition
+Before finishing a report that spans several modules, identify the child reports that own its load-bearing entities
+and services and write or calibrate them. On the first substantive appearance of such a model element, link both its source definition
 and the child report. The current report still needs enough explanation for its own narrative; the child report is for
 deeper study, not a substitute for understanding the system path.
 
-## 7. Finish the Concept Model
+## 7. Finish the Shared Model
 
 End with a synthesis that lets the reader explain the design:
 
 - restate the governing problem;
-- connect the core concepts through ownership and flow;
+- connect entities, services, and values through ownership and flow;
 - name the design commitments that make the implementation coherent;
 - state the important limits and failure boundaries.
 
