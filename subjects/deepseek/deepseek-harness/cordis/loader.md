@@ -2,7 +2,7 @@
 
 本文研究固定 revision `dsh-v0.2.1-rc.3` 中的 [Loader](../sources/deepseek-harness/vendor/loader/src/index.ts#L77)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。重点不是逐个介绍 Loader 的函数，而是先建立一套读者可以反复使用的领域语言：一条配置行是什么、它如何获得稳定身份、谁拥有它、导入插件后增加了哪些运行状态，以及 Loader 这个服务如何在这些对象上执行创建、更新、等待和删除。
 
-下文默认读者已经了解 [Context](../sources/deepseek-harness/vendor/cordis/src/context.ts#L42)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Service](../sources/deepseek-harness/vendor/cordis/src/service.ts#L11)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Fiber](../sources/deepseek-harness/vendor/cordis/src/fiber.ts#L184)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 和 effect 的基础语义；它们由 [Cordis 实现分析](implementation.md#impl-2)展开，本文只在 Loader 赋予它们新含义时重新说明。
+Loader 通过 Context 挂载插件，并使用 Fiber 及其 effect 管理运行资源。相关术语见 [Cordis 核心运行时](modules/core/plugin-lifecycle.md#plugin-fiber-model)。[Context](../sources/deepseek-harness/vendor/cordis/src/context.ts#L42)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> · [Service](../sources/deepseek-harness/vendor/cordis/src/service.ts#L11)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> · [Fiber](../sources/deepseek-harness/vendor/cordis/src/fiber.ts#L184)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
 
 ## 阅读路线
 
@@ -196,7 +196,7 @@ Include 的字段、文件同步和 patch 操作会等 Entry 与 Loader 的主�
 
 ### 2.5 `Fiber` 与 `Realm`：运行实体和服务作用域
 
-`Fiber` 是 Cordis 的外部实体，不是 Loader 自己实现的字段集合。Loader 依赖它的 `state`、`inertia`、`_config`、`ctx` 和 `entry` 关联；完整的依赖、effect 与撤销模型由 [Cordis 实现分析](implementation.md#impl-2)负责。本文只需要记住：**Entry 是长期身份，Fiber 是一次执行。**
+Loader 通过 `state`、`inertia`、`_config` 和 `ctx` 操作核心运行时的 Fiber，并借助 `entry` 将它关联到配置项。Entry 可以跨多次挂载继续存在，每个 Fiber 对应其中一次挂载。 [Cordis 核心运行时](modules/core/plugin-lifecycle.md#plugin-fiber-model)
 
 [`Realm`](../sources/deepseek-harness/vendor/loader/src/config/isolate.ts#L26)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 是 Loader 为隔离作用域定义的值对象。它只持有一个 `store: Dict<symbol>`，把服务名映射到隔离 symbol；`suffix` 表示该作用域的稳定标识。[`LocalRealm`](../sources/deepseek-harness/vendor/loader/src/config/isolate.ts#L49)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 以 `#entryId` 结尾，[`GlobalRealm`](../sources/deepseek-harness/vendor/loader/src/config/isolate.ts#L60)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 以 `@label` 结尾。它不复制服务状态，只改变“同名服务解析到哪个实现”。
 

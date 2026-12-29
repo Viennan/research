@@ -18,7 +18,17 @@ a single commit, while the research writing lives in this repository's own histo
 └── subjects/                # research documents, one directory per research group
     ├── AGENTS.md
     └── <group>/             # one research group: the subjects studied together
+        ├── README.md
         └── <subject>/       # one subject: its documents and the sources it pins
+            ├── README.md
+            ├── sources/
+            ├── <angle>.md
+            └── <report-area>/
+                ├── overview.md
+                ├── <system-report>.md
+                └── modules/
+                    └── <module>/
+                        └── <module-report>.md
 ```
 
 An `AGENTS.md` file in a subdirectory is a **scoped-AGENTS.md**: the root `AGENTS.md` scoped to that path. Read every
@@ -70,10 +80,12 @@ An `AGENTS.md` file in a subdirectory is a **scoped-AGENTS.md**: the root `AGENT
   `AGENTS.md`, a **scoped-AGENTS.md**, or anything under `.agents/skills/`. That Skill owns these artifacts and decides
   how they are named and structured.
 - Read [research-code-analysis-reports](.agents/skills/research-code-analysis-reports/SKILL.md) before planning,
-  drafting, or substantially revising a code analysis report. It owns problem framing, domain-model and shared-
-  vocabulary recovery, service/workflow explanation, and the annotated source-bridge workflow; the applicable
-  **scoped-AGENTS.md** remains authoritative for where reports live, how sources are indexed, and how links are
-  annotated.
+  drafting, or substantially revising any module report or system/cross-module analysis. It owns problem framing,
+  domain-model and shared-vocabulary recovery, service/workflow explanation, the annotated source-bridge workflow, and
+  the **child-first report hierarchy**: a system report cannot be completed until every involved submodule has a
+  reviewed report. Public entry points must remain the narrative spine, with internal helpers traceable to the public
+  operation and call chain that reach them. The applicable **scoped-AGENTS.md** remains authoritative for where reports
+  live, how sources are indexed, and how links are annotated.
 - Read the [doctidex-git Twin Skill](.agents/skills/doctidex-git/SKILL.md) when a task imports or inspects an external
   revision, creates or checks a Ref or Worktree, or validates the work model. The Twin Skill is installed by the CLI
   and is not owned by this repository: refresh it with `doctidex-git skills install --path .agents/skills` instead of
@@ -84,3 +96,9 @@ An `AGENTS.md` file in a subdirectory is a **scoped-AGENTS.md**: the root `AGENT
 ## Language
 
 Agent scaffolding — `AGENTS.md`, **scoped-AGENTS.md**, and Skills — is written in English.
+
+Research reports are primarily written in Chinese by default. Use Chinese for narrative prose, headings, table
+descriptions, diagram annotations, and explanatory comments added to source excerpts. Keep source identifiers, file
+paths, API and type names, service keys, configuration fields, commands, code literals, and quoted source syntax in
+their original form. Introduce an established English term when precision requires it, but do not replace a report
+section with a long English explanation.

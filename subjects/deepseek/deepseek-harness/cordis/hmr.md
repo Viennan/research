@@ -105,7 +105,7 @@ HMR 不自己解析 JavaScript import。它通过 Loader 暴露的 [`ModuleLoade
 
 ### 2.4 Entry、Plugin runtime 与 `Reload`：谁来承接新模块
 
-一个 Loader Entry 的存在时间可以跨多次 HMR；Fiber 则是某次插件执行。Entry 和 Fiber 的核心关系由 [Loader 报告](loader.md#loader-2) 与 [Cordis 实现分析](implementation.md#impl-2)展开。
+一个 Loader Entry 可以跨多次 HMR 保留，同一个 Entry 可以先后关联多个 Fiber，每个 Fiber 对应一次插件挂载。 [Loader 报告](loader.md#loader-2) · [Cordis 核心运行时](modules/core/plugin-lifecycle.md#plugin-fiber-model)
 
 vendor HMR 在 Entry 之上选出的重载单位是**插件入口文件和它的共享 runtime**：
 

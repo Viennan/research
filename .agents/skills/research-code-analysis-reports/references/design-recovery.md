@@ -80,7 +80,35 @@ A compact entity/service comparison table is useful for summarizing fields, iden
 relationships after the reader understands them. It is not a substitute for the definitions. A correct table must
 preserve enough meaning that removing the surrounding prose would clearly make the report incomplete.
 
-## 3. Build the Solution Workflow
+### 2.5 Define working vocabulary even without a source type
+
+Comments and implementation prose often introduce terms that are not standalone declarations. Treat such terms as
+working vocabulary. Explain the concrete object or relation, its source-level representation (if any), identity,
+owner, lifetime, and relationship to nearby entities. Define a frequently used term before relying on it.
+
+Do not invent a domain entity for a prose convenience, but do not leave a frequent term unexplained merely because the
+source does not export it. Filesystem and process shorthand must be tied to concrete paths and owners; for example,
+explain whose `node_modules` is meant and where that directory lives.
+
+## 3. Present the Public Contract and Usage Pattern
+
+Once the domain model is usable, state what a consumer of this module can call or observe:
+
+- exported entry points and services;
+- inputs, outputs, and returned identities;
+- ownership, ordering, side effects, and failure results;
+- the expected composition pattern with neighboring modules.
+
+Use a concrete operation case to show the expected pattern and the before/after state. The case should reveal how the
+public interface changes domain state, not merely restate a function comment. For a system-level report, describe how
+child-module public contracts hand data or control to one another and what reusable system-level pattern results.
+
+Keep the public entry points as the narrative spine. For each public operation, name its caller, inputs,
+preconditions, internal delegation, returned value or side effect, and failure boundary. When a lower-level exported
+helper appears later, state which public operation normally reaches it and why it is exposed separately, if it is.
+Never leave an internal helper floating without a route from a public contract.
+
+## 4. Build the Solution Workflow
 
 Once the domain model is usable, show how its services construct the solution:
 
@@ -97,7 +125,20 @@ ownership changes repeatedly.
 
 Start from a stable case before adding retries, cancellation, recovery, or optimization.
 
-## 4. Bridge to Source
+When several public operations compose one workflow, show the composition before the internal mechanics:
+
+```text
+caller
+→ public operation A
+→ public operation B
+→ lower-level helper reached through B
+→ observable result
+```
+
+Then use contextual source to show why the implementation follows that route. This prevents a source-function walk
+from replacing the explanation of how the module's public interface is meant to be used.
+
+## 5. Bridge to Source
 
 Annotated source excerpts turn the design explanation into an implementation explanation.
 
@@ -134,9 +175,10 @@ try {
 ```
 
 The prose should explain the domain model this excerpt realizes. The code comments should not merely translate the
-syntax into prose.
+syntax into prose. Prefer an excerpt with enough surrounding context to show the relevant guard, ordering,
+transition, or ownership boundary; isolated one-line excerpts rarely carry the design.
 
-## 5. Explain Difficult Paths After the Framework
+## 6. Explain Difficult Paths After the Framework
 
 Reentrancy, duplicate delivery, partial failure, cancellation, migration, cache invalidation, and rollback belong after
 the reader understands the main ownership model.
@@ -151,7 +193,7 @@ For each difficult path:
 
 Do not introduce a difficult-path section as an isolated function walkthrough.
 
-## 6. Handle Producer and Consumer Perspectives Together
+## 7. Handle Producer and Consumer Perspectives Together
 
 Usage-facing and implementation-facing explanations are complementary views:
 
@@ -164,12 +206,18 @@ companion at the point where the other mode becomes relevant.
 When usage is spread across several modules, a single report may still own the complete explanation. A parent module
 can be the right reader unit for its child modules.
 
-Before finishing a report that spans several modules, identify the child reports that own its load-bearing entities
-and services and write or calibrate them. On the first substantive appearance of such a model element, link both its source definition
-and the child report. The current report still needs enough explanation for its own narrative; the child report is for
-deeper study, not a substitute for understanding the system path.
+Before drafting the substantive analysis of a system-level or cross-module report, build an explicit inventory of every
+submodule involved in its answer. A submodule is involved when the report depends on its public contract, ownership,
+state transition, workflow, implementation, or failure behavior. Missing child-module reports are completed first.
+Existing child-module reports are reviewed against the same fixed revision and revised before the system report relies
+on them.
 
-## 7. Finish the Shared Model
+On the first substantive appearance of an entity or service owned by a child report, link both its source definition
+and the child report. The current report still needs enough explanation for its own narrative; the child report is for
+deeper study, not a substitute for understanding the system path. Store child reports in the dedicated child-report
+locations required by the applicable **scoped-AGENTS.md** rather than beside the overview or system report.
+
+## 8. Finish the Shared Model
 
 End with a synthesis that lets the reader explain the design:
 

@@ -7,6 +7,8 @@ Use this checklist before handoff.
 - The report starts from a concrete problem or requirement.
 - Important entities are defined in their own passages, with every load-bearing field, identity, lifecycle, and
   invariants explained.
+- Frequent working terms are defined even when they have no standalone source type; their concrete referent, owner,
+  and relationship are clear.
 - Important services state their responsibilities, exposed operations, state changes, side effects, and failure
   behavior.
 - At least one concrete operation case shows how data moves through the entities and services.
@@ -20,17 +22,29 @@ Use this checklist before handoff.
 - Major sections form a progressive argument; they are not independent FAQ entries.
 - A report with several sections uses numbered headings that make hierarchy visible without relying on renderer
   styling.
+- A module report states its public contract and expected usage pattern before explaining internal mechanics.
+- Every important internal helper is traceable to a public entry point or explicitly justified as a separate
+  embedding seam.
+- Public interface discussion continues through the main workflow rather than disappearing after a summary section.
+- System-level reports explain child-module public interfaces through their composition and interaction patterns.
 - Tables summarize or compare; no table is the sole definition of the domain model.
 - Source excerpts use the source language, include explanatory comments, and are not replaced by links alone.
+- A system-level or cross-module report's involved child-module reports exist before handoff, and the report hierarchy
+  is discoverable from the overview or subject index.
+- Child-module reports use the dedicated child-report directories required by the applicable **scoped-AGENTS.md**;
+  they are not mixed beside overview and system reports.
 
 ## Source Bridge
 
 - Source excerpts are reduced, annotated, and clearly marked as rewritten when necessary.
+- Source excerpts retain enough surrounding context to show the relevant guard, ordering, transition, or ownership
+  boundary; isolated one-line excerpts are not sufficient.
 - Comments explain design intent, ownership, ordering, or failure consequences rather than restating syntax.
 - Pseudocode, diagrams, types, and source excerpts reinforce one explanation instead of duplicating each other.
 - Each source-dependent claim links to the fixed revision and relevant file or line.
 - An entity or service owned by a child-module report links that report on first substantive appearance.
-- Every load-bearing child report on a system-path report's main flow is complete or calibrated for the same revision.
+- Every involved child-module report is complete or calibrated for the same revision before the system report is
+  completed.
 
 ## Navigation
 
@@ -59,3 +73,6 @@ A reader should be able to explain:
 
 If that is not possible, deepen the domain-model passages or the design-to-source bridge rather than adding another
 summary, another table, or shortening the report.
+
+For a system-level or cross-module report, also confirm that every involved child-module report exists, is calibrated
+to the same revision, and is linked from the system analysis or its index.

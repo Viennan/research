@@ -1,6 +1,6 @@
 ---
 name: research-code-analysis-reports
-description: "Recover a codebase as a readable design narrative: problem, domain entities and services, shared vocabulary, progressive workflows, and annotated source evidence. Use when explaining complex software for users, maintainers, contributors, or design reviewers."
+description: "Recover a codebase as a readable design narrative: problem, domain entities and services, working vocabulary, public contracts and usage patterns, then contextual source-backed internals. Use for module reports and system or cross-module analyses; every involved child module must have a report before the system report is completed."
 ---
 
 # Research Code Analysis Reports
@@ -16,7 +16,8 @@ Its information content should approach a requirements and design document:
 - what problem the system must solve;
 - which domain entities, values, and services the authors invented or adopted;
 - what each one means, owns, exposes, and relates to;
-- how they compose into the primary workflow and data flow;
+- which public interfaces the module exposes and which usage patterns they support;
+- how those interfaces compose into the primary workflow and data flow;
 - how the implementation realizes that design;
 - which constraints, failure modes, and trade-offs follow.
 
@@ -54,10 +55,26 @@ When an entity or service is owned by a child-module report, the system-path rep
 its first substantive appearance and pair it with the source-owned definition. A cross-module entity or service
 should lead to its module analysis when one exists; the overview or report index should identify it.
 
-Before completing a report that spans modules, write or calibrate every child report that owns a load-bearing entity
-or service on its main path. This requirement applies to the report's scope, not to the whole repository. A later
-stage may add more child reports; a finished system-path report may not leave its central model without a deeper
-explanation.
+### Require child reports before system synthesis
+
+A system-level or cross-module report has a report dependency layer. Before writing its substantive analysis, inventory
+every submodule whose source contract, ownership, state, workflow, implementation, or failure behavior the report must
+explain to answer its question. Every such submodule is **involved**, even when the system report can summarize its
+behavior without becoming a full module dossier.
+
+The inventory is a prerequisite, not a suggestion:
+
+- If an involved child module has no research report, complete that child-module report first.
+- If one already exists, review it against the same fixed revision and revise it when it is incomplete, stale, or
+  inconsistent with the system behavior being analyzed.
+- Establish and link the child reports before synthesizing the system report's main workflow. The system report still
+  explains enough of each child for its own narrative; the linked report owns the deeper contract.
+- Record enough of the hierarchy in the overview or report index that a reader can find each child report from the
+  system report.
+
+A later stage may add another child report, but that does not retroactively satisfy this rule. If a new involved
+submodule is discovered, write or calibrate its report and reopen the affected system analysis before declaring the
+system report complete. A system report is not a substitute for the child-module reports it depends on.
 
 ## Recover a Domain Model and Shared Language
 
@@ -101,6 +118,29 @@ Tables are useful after the explanation for comparison, invariants, or compact r
 must not carry the entire domain model. Use a diagram only when several ownership or flow relations are easier to see
 than to describe.
 
+### Define working vocabulary, including terms without source types
+
+Do not assume every important term is a declared TypeScript entity, class, or service. Code comments, README prose and
+implementation workflows often introduce **working terms** such as “row”, “layer”, “generation”, “tree”, “roster”, or
+“surface”. A frequently repeated working term needs its own explanation even when it has no standalone exported type.
+
+For each working term, state:
+
+- the concrete object or relation a reader should picture;
+- whether it is a code-defined type, a value inside another type, a filesystem/process concept, or a report
+  vocabulary word;
+- its identity or selection key;
+- its owner and lifetime;
+- how it relates to nearby entities and how it changes.
+
+If a term appears frequently, define it at the first useful entry point and reuse it consistently. Do not promote a
+working word into a domain entity merely to sound formal, and do not leave a frequently repeated word unexplained
+merely because it is absent from exported declarations.
+
+When a working term describes a filesystem or process relationship, show the concrete directory, path, or owner. For
+example, “profile-local `node_modules`” must be tied to the profile directory and the package manager that creates it,
+not left as an unlocated shorthand.
+
 ## Build a Progressive Argument
 
 Do not assemble independent FAQ sections. Each major section should establish something the next section needs. When
@@ -122,14 +162,46 @@ Use [design recovery](references/design-recovery.md) for the detailed writing pr
 
 1. **Frame the problem.** Identify actors, constraints, success conditions, and what fails without the design.
 2. **Recover the domain model.** Define entities, values, services, and the vocabulary that connects them.
-3. **Explain service composition.** Use concrete cases to show how services transform entity state and hand work on.
-4. **Trace the main workflow.** Follow data through the stable path before exceptional paths.
-5. **Bridge to implementation.** Use reduced source, pseudocode, diagrams, and reorganized comments.
+3. **Expose the public contract.** State exposed operations/services and show the expected consumer pattern with a
+   concrete case.
+4. **Explain composition and workflow.** Show how public operations transform domain state and hand work between
+   owners; use module composition as the system-level evidence.
+5. **Bridge to implementation.** Use contextual source excerpts, reorganized comments, and pseudocode only where it
+   adds real abstraction.
 6. **Deepen difficult paths.** Explain recovery, cancellation, concurrency, and fallback after the model is usable.
 7. **Synthesize.** Restate the shared language and the design commitments that make the implementation coherent.
 
 Do not reverse this order into a source walkthrough. Source navigation supports the design explanation; it cannot
 replace it.
+
+## Explain Public Contracts Before Internal Mechanics
+
+After the domain model is usable, a module-level report should make the module's consumer-facing contract explicit
+before explaining its internals. Summarize the public entry points, exported services, operations, input/output values,
+owners, ordering rules, and failure behavior. Show the expected usage pattern and one concrete case that follows data
+through a public operation. A case should show what changes, not merely restate a signature or quote its comment.
+
+The public interface section is an entry and an organizing spine, not a summary that can be forgotten in the remaining
+sections. For every important public entry point, explain the caller, preconditions, internal delegation, observable
+result, side effects, and failure boundary. A lower-level exported helper is still traceable: identify the public
+operation or service method that normally reaches it, or explain why it is a separate embedding seam. Do not introduce
+an internal helper in the design narrative without placing it on that path.
+
+Only after that consumer pattern is clear, explain the internal mechanisms that make the contract true. Organize the
+mechanism around the established entities and lifecycle rather than as an FAQ or a method-by-method catalogue. Use
+reduced source excerpts with enough surrounding context to show the relevant guard, ordering, state transition, or
+ownership boundary; add rewritten comments that explain the design consequence. A one-line excerpt usually lacks
+enough context unless the line itself is the entire contract or invariant.
+
+Each implementation section should lead with the public operation that triggers it and then descend into the private
+or lower-level helpers. This lets the reader know whether a helper is part of profile loading, resolution, boot,
+recomposition, browser roster construction, or another public behavior. Add an explicit call-chain diagram or source
+excerpt when more than one public operation composes the behavior.
+
+For a system-level or cross-module report, build the main narrative from the child modules' public contracts. Explain
+which module produces a value, which module consumes it, how interaction changes ownership, and which system-level
+interface or pattern emerges from the composition. This composition is evidence for the meaning and intended use of
+the child interfaces, not merely a call graph.
 
 ## Bridge Design to Source
 
@@ -140,6 +212,8 @@ Use source excerpts as the bridge from design to implementation:
 - rewrite comments so they explain the design decision, not merely restate syntax;
 - pair the excerpt with prose that explains what the reader should notice;
 - link the full source after the design explanation.
+- retain enough surrounding code to show the actual guard, ordering, transition, or ownership boundary; do not
+  substitute an abstract diagram for an implementation detail that needs contextual source.
 
 Do not serialize a chapter as a list of function names or a source tour. If the source excerpt can be removed without
 losing a design explanation, the prose is incomplete.

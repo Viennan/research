@@ -45,13 +45,10 @@ DSH 是建立在 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<
 
 Cordis 是 DSH 的运行时底座。DSH 中反复出现的 Context、Service、Fiber、effect、Loader 和 scope 都需要先掌握。
 
-已有研究：
+[Cordis 研究索引](../cordis/overview.md)串联了插件挂载、配置装配与热替换三个问题。DSH 启动路径依赖其中两篇。
 
-- [Cordis 用户使用手册](../cordis/user-guide.md)：从插件作者角度解释 plugin、Service、inject、配置、事件、生命周期、隔离和应用装配。
-- [Cordis Loader 设计报告](../cordis/loader.md)：解释配置 entry、模块导入、Fiber 映射、普通/volatile 更新、文件型树和 readiness 边界。
-- [Cordis 实现分析](../cordis/implementation.md)：解释生命周期状态机、依赖 epoch、Context 解析、服务视图、撤销栈和 Loader 边界。
-
-这三篇是后续 DSH 报告的运行时前提。DSH 报告不重复解释 Cordis；需要时链接回这些研究。
+- 插件挂载如何等待依赖、启动、使用服务并撤销资源。 [Cordis 核心运行时](../cordis/modules/core/plugin-lifecycle.md)
+- 配置 Entry 如何导入模块、操作 Fiber、应用普通或 volatile 更新并等待当前工作。 [Cordis Loader](../cordis/loader.md)
 
 ## 研究路线
 
@@ -59,40 +56,9 @@ Cordis 是 DSH 的运行时底座。DSH 中反复出现的 Context、Service、F
 
 ### 第一阶段：DSH 系统组合与启动
 
-**研究问题**
+[组合与启动报告](composition-and-startup.md)沿 `dsh <profile>` 解释配置如何成为 Host 插件树，以及 Web 页面如何从 Host 提供的清单启动自己的插件树。Web 部分先区分运行 `dsh web` 的 Host 进程和浏览器页面，再说明 URL、HTML 和 JavaScript 如何在二者之间交接。`web-team` 案例展示 bundle、用户 patch 与命令行覆盖的应用顺序。
 
-一个 `dsh <profile>` 如何从产品配置变成可运行的 Host 插件树，并在 Web 场景下继续生成 Client 插件树？
-
-**必须先建立的领域模型**
-
-- profile、bundle、bundle patch、用户 patch；
-- patch 层、entry row、Include、group；
-- runtime package resolution；
-- Loader entry、activation、readiness；
-- Host tree、Client roster、boot graph；
-- 失败分类：来源缺失、配置错误、optional activation failure、required startup failure。
-
-**主工作流**
-
-```text
-launcher invocation
-→ profile source
-→ ordered patch composition
-→ effective rows
-→ package topology
-→ Host Loader activation
-→ startup audit
-→ surface readiness
-→ optional Client roster/graph boot
-```
-
-**需要回答的设计问题**
-
-- 为什么 profile 不保存最终插件树，而要每次组合？
-- 为什么 package resolution 和 service activation 是两张图？
-- patch 覆盖为何是字段级替换而不是深合并？
-- startup audit 为什么必须晚于 Loader settle？
-- 哪些变化只需重组合，哪些需要重启？
+[子模块索引](modules/README.md)先定义 Web 启动中的 Host、浏览器、HTML、JavaScript bundle 和 Client plugin，再按调用路径列出五份报告，从 launcher、Host 装配到 Web URL 发布、Client 清单和浏览器 UI 挂载。
 
 ### 第二阶段：Session 历史模型
 
@@ -217,12 +183,10 @@ Web、headless、SDK、ACP 和 Desktop 如何共享 Host 语义，同时拥有�
 
 报告可以同时包含使用、设计和实现内容。只要读者能沿一条清晰的认知路径前进，就不需要为了“分类正确”拆成固定的两类文档。
 
-跨模块或父模块报告完成前，必须补齐或校准其主路径上承载核心实体或服务的子模块报告。跨模块实体或服务第一次作为实质内容出现时，应优先链接到对应的子模块报告，同时保留固定 revision 的源码定义作为证据。
+系统级或跨模块报告开始实质分析前，必须先盘点报告中每个涉及子模块，并补齐缺失的子模块研究报告或按同一 revision 审查、修订已有报告。子模块报告放在报告的 `modules/` 子目录，不与该概览或系统层报告并排。跨模块实体或服务第一次作为实质内容出现时，应优先链接到对应的子模块报告，同时保留固定 revision 的源码定义作为证据。
 
 ## 当前状态与下一步
 
 - Cordis 基础研究：已完成。
-- DSH 本体研究：重新开始，旧的启动组合和子模块报告已退役。
-- 下一篇报告：DSH 系统组合与启动。
-
-下一篇报告的第一任务不是列出 app-boot、launcher、Loader 或 client-modules 的目录，而是逐个建立这组领域实体与服务，再用具体操作案例说明它们的协作。领域模型可用后，再沿 launcher 到 Host/Client tree 的主流程展开源码证据。
+- DSH 本体第一阶段及其五份子模块报告已完成，入口见上文。
+- 下一篇报告：第二阶段 Session 历史模型。重点是从 typed event 到 durable record、projection、derived model messages，以及 resume/fork 如何复用同一事实来源。
