@@ -6,7 +6,7 @@ description: "Recover a codebase as a readable design narrative: problem, domain
 # Research Code Analysis Reports
 
 This is a guide, not a script. Applicable `AGENTS.md` files remain authoritative for repository layout, source
-indexing, and cross-boundary links.
+indexing, and source citations.
 
 ## Outcome
 

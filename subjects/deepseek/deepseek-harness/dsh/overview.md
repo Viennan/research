@@ -1,6 +1,6 @@
 # DeepSeek Harness 研究导览
 
-本目录研究固定 revision `dsh-v0.2.1-rc.3` 中的 [DeepSeek Harness](../sources/deepseek-harness/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。Cordis 基础研究已经完成，DSH 本体研究重新从整体导航开始。
+本目录研究固定 revision `dsh-v0.2.1-rc.3` 中的 [DeepSeek Harness](../sources/deepseek-harness/README.md#L1)。Cordis 基础研究已经完成，DSH 本体研究重新从整体导航开始。
 
 本文不承担具体设计分析的职责。它回答三个问题：DSH 是什么，应该沿什么顺序理解，以及每一阶段需要产出怎样的研究报告。
 
@@ -18,17 +18,17 @@ DSH 的代码量已经不适合靠逐行阅读建立整体认知。每篇研究�
 
 ## DSH 是什么
 
-DSH 是建立在 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 之上的 agent harness。它把模型适配、会话历史、Agent 控制、工具、执行环境、持久化、安全策略和产品界面都放进一棵可配置的 [plugin tree](../sources/deepseek-harness/docs/architecture.md#L15)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。
+DSH 是建立在 [Cordis](../sources/deepseek-harness/docs/cordis-primer.md#L1) 之上的 agent harness。它把模型适配、会话历史、Agent 控制、工具、执行环境、持久化、安全策略和产品界面都放进一棵可配置的 [plugin tree](../sources/deepseek-harness/docs/architecture.md#L15)。
 
 因此，DSH 的设计不能只从一个“核心类”理解。至少有五个相互约束的层面：
 
 | 层面 | 核心问题 | 典型对象 |
 |---|---|---|
-| 组合与启动 | 一个产品 profile 如何成为运行中的 Host 和 Client 插件树？ | [profile](../sources/deepseek-harness/packages/boot/app-boot/src/profile.ts#L89)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[bundle](../sources/deepseek-harness/packages/bundle/README.md#L10)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[patch](../sources/deepseek-harness/vendor/include/src/index.ts#L57)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[Loader](../cordis/loader.md)（[源码](../sources/deepseek-harness/vendor/loader/src/index.ts#L77)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->） |
-| 状态与历史 | 什么事实定义了 Session，模型历史如何从事实派生？ | [Session](../sources/deepseek-harness/packages/core/session/src/index.ts#L522)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、event、projection、persistence |
-| Agent 控制 | 一条用户输入如何经过 turn、step、模型请求和工具调用继续推进？ | [AgentLoop](../sources/deepseek-harness/packages/core/agent-loop/src/index.ts#L341)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[inbox](../sources/deepseek-harness/packages/core/agent/src/runtime-types.ts#L48)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[scope](../sources/deepseek-harness/packages/core/scope/src/index.ts#L105)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> |
-| 模型与能力 I/O | 一次请求由哪些 prompt、schema、消息和 provider 组成？ | [system prompt](../sources/deepseek-harness/packages/core/system-prompt/src/index.ts#L429)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[LLM](../sources/deepseek-harness/packages/llm/llm/src/index.ts#L354)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、[tools](../sources/deepseek-harness/packages/core/tools/src/index.ts#L808)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> |
-| 执行与产品边界 | 能力在哪里执行，Host 状态如何成为不同产品 surface？ | filesystem、shell、sandbox、[Web Client](../sources/deepseek-harness/docs/subsystems/web-client.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->、SDK、ACP、Desktop |
+| 组合与启动 | 一个产品 profile 如何成为运行中的 Host 和 Client 插件树？ | [profile](../sources/deepseek-harness/packages/boot/app-boot/src/profile.ts#L89)、[bundle](../sources/deepseek-harness/packages/bundle/README.md#L10)、[patch](../sources/deepseek-harness/vendor/include/src/index.ts#L57)、[Loader](../cordis/loader.md)（[源码](../sources/deepseek-harness/vendor/loader/src/index.ts#L77)） |
+| 状态与历史 | 什么事实定义了 Session，模型历史如何从事实派生？ | [Session](../sources/deepseek-harness/packages/core/session/src/index.ts#L522)、event、projection、persistence |
+| Agent 控制 | 一条用户输入如何经过 turn、step、模型请求和工具调用继续推进？ | [AgentLoop](../sources/deepseek-harness/packages/core/agent-loop/src/index.ts#L341)、[inbox](../sources/deepseek-harness/packages/core/agent/src/runtime-types.ts#L48)、[scope](../sources/deepseek-harness/packages/core/scope/src/index.ts#L105) |
+| 模型与能力 I/O | 一次请求由哪些 prompt、schema、消息和 provider 组成？ | [system prompt](../sources/deepseek-harness/packages/core/system-prompt/src/index.ts#L429)、[LLM](../sources/deepseek-harness/packages/llm/llm/src/index.ts#L354)、[tools](../sources/deepseek-harness/packages/core/tools/src/index.ts#L808) |
+| 执行与产品边界 | 能力在哪里执行，Host 状态如何成为不同产品 surface？ | filesystem、shell、sandbox、[Web Client](../sources/deepseek-harness/docs/subsystems/web-client.md#L1)、SDK、ACP、Desktop |
 
 这些层面之间最重要的关系不是“目录相邻”，而是所有权和状态交接：
 

@@ -1,13 +1,13 @@
 # Cordis HMR：从文件变化到局部插件替换
 
-本文研究固定 revision `dsh-v0.2.1-rc.3` 中的 vendored [`@deepseek-ai/cordis-plugin-hmr`](../sources/deepseek-harness/vendor/hmr/package.json#L2)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。研究范围是 `vendor/hmr/` 本身：它如何监听源码、读取 Node 模块图、判断哪些 Loader 插件受影响、逐出模块缓存，并替换插件运行时。
+本文研究固定 revision `dsh-v0.2.1-rc.3` 中的 vendored [`@deepseek-ai/cordis-plugin-hmr`](../sources/deepseek-harness/vendor/hmr/package.json#L2)。研究范围是 `vendor/hmr/` 本身：它如何监听源码、读取 Node 模块图、判断哪些 Loader 插件受影响、逐出模块缓存，并替换插件运行时。
 
 `packages/boot/hmr` 中的 `@deepseek-ai/dsh-hmr` 是下游应用特化包。它通过 Profile、队列和包重组合增加了 DSH 的产品语义，但这些不是 vendor HMR 的领域模型。本文只在最后的应用案例中说明这层关系。
 
 固定源码里有两处版本证据：
 
-- vendor 来源表把 `hmr/` 固定到上游 `@cordisjs/plugin-hmr` 1.0.15、commit `abb0a307...`：[来源表](../sources/deepseek-harness/vendor/README.md#L24)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->；
-- 实际 vendored [`package.json`](../sources/deepseek-harness/vendor/hmr/package.json#L4)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 报告包版本为 1.0.20。
+- vendor 来源表把 `hmr/` 固定到上游 `@cordisjs/plugin-hmr` 1.0.15、commit `abb0a307...`：[来源表](../sources/deepseek-harness/vendor/README.md#L24)；
+- 实际 vendored [`package.json`](../sources/deepseek-harness/vendor/hmr/package.json#L4) 报告包版本为 1.0.20。
 
 本文以固定 `vendor/hmr/src/` 的实际代码为准，并把版本差异标记为待核对的来源事实，而不是推断哪一侧错误。
 
@@ -42,7 +42,7 @@ vendor HMR 的目标因此是：
 
 ### 2.1 `Hmr` 服务：一次监听器和局部重载的所有者
 
-[`Hmr`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L50)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 是 Cordis Service，公开服务键为 `ctx.hmr`。它通过装饰器依赖 Loader 和 timer：[依赖声明](../sources/deepseek-harness/vendor/hmr/src/index.ts#L48)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。Loader 提供 Entry、plugin runtime 和模块缓存；timer 提供结束于 HMR 生命周期的 `ctx.debounce()`。
+[`Hmr`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L50) 是 Cordis Service，公开服务键为 `ctx.hmr`。它通过装饰器依赖 Loader 和 timer：[依赖声明](../sources/deepseek-harness/vendor/hmr/src/index.ts#L48)。Loader 提供 Entry、plugin runtime 和模块缓存；timer 提供结束于 HMR 生命周期的 `ctx.debounce()`。
 
 它的关键字段不是同类对象：
 
@@ -75,7 +75,7 @@ class Hmr extends Service {
 
 ### 2.2 `Hmr.Config`：编译期接口与运行时默认值
 
-配置类型 [`Hmr.Config`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L403)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 扩展 Chokidar options：
+配置类型 [`Hmr.Config`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L403) 扩展 Chokidar options：
 
 ```ts
 interface Config extends ChokidarOptions {
@@ -86,22 +86,22 @@ interface Config extends ChokidarOptions {
 }
 ```
 
-运行时 Schemastery schema 给 `root` 默认 `['.']`，`ignored` 默认排除 `node_modules`、点目录、`cache` 和 `data`，`debounce` 默认 100 ms：[schema](../sources/deepseek-harness/vendor/hmr/src/index.ts#L411)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。因此 `root` 在 TypeScript 接口里是必填，但省略配置时仍可由运行时补值；两者回答的是不同层的问题。
+运行时 Schemastery schema 给 `root` 默认 `['.']`，`ignored` 默认排除 `node_modules`、点目录、`cache` 和 `data`，`debounce` 默认 100 ms：[schema](../sources/deepseek-harness/vendor/hmr/src/index.ts#L411)。因此 `root` 在 TypeScript 接口里是必填，但省略配置时仍可由运行时补值；两者回答的是不同层的问题。
 
 `base` 为空时 `baseDir` 取 Context 的 `baseUrl`；存在时按其相对路径解析。模块 watcher 随后使用 `realpath(baseDir)` 的规范化拼写作为 `cwd`，以与 Node 模块缓存中的真实路径一致。
 
 ### 2.3 `ModuleJob` 和 `loadCache`：HMR 看到的模块图
 
-HMR 不自己解析 JavaScript import。它通过 Loader 暴露的 [`ModuleLoader`](../sources/deepseek-harness/vendor/loader/src/internal.ts#L101)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 读取 Node 内部 ESM loader：
+HMR 不自己解析 JavaScript import。它通过 Loader 暴露的 [`ModuleLoader`](../sources/deepseek-harness/vendor/loader/src/internal.ts#L101) 读取 Node 内部 ESM loader：
 
-- `loadCache` 以 URL 保存 [`ModuleJob`](../sources/deepseek-harness/vendor/loader/src/internal.ts#L21)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->；
+- `loadCache` 以 URL 保存 [`ModuleJob`](../sources/deepseek-harness/vendor/loader/src/internal.ts#L21)；
 - `ModuleJob.linked` 给出静态链接的模块；
 - `ModuleJob.module.getNamespace()` 暴露已求值模块的 namespace；
 - `resolve` / `resolveSync` 按 Node 版本形态把已有 Entry 的 specifier 解析为 URL。
 
-[`loadDependencies()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L30)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 递归收集这组链接，跳过 `node:` builtins 和 URL 中包含 `/node_modules/` 的模块。因此 vendor HMR 的源码边界是“应用的本地模块图”，框架依赖不参与插件局部替换。
+[`loadDependencies()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L30) 递归收集这组链接，跳过 `node:` builtins 和 URL 中包含 `/node_modules/` 的模块。因此 vendor HMR 的源码边界是“应用的本地模块图”，框架依赖不参与插件局部替换。
 
-`_resolve()` 分成 old/new Node loader 两种调用形状：[实现](../sources/deepseek-harness/vendor/hmr/src/index.ts#L89)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。这不是普通 JavaScript API 的稳定抽象，而是对 Node 内部 loader 的适配；Loader 自身按实际拥有的 API 分类 v1/v2，而不是只按版本号猜测。
+`_resolve()` 分成 old/new Node loader 两种调用形状：[实现](../sources/deepseek-harness/vendor/hmr/src/index.ts#L89)。这不是普通 JavaScript API 的稳定抽象，而是对 Node 内部 loader 的适配；Loader 自身按实际拥有的 API 分类 v1/v2，而不是只按版本号猜测。
 
 ### 2.4 Entry、Plugin runtime 与 `Reload`：谁来承接新模块
 
@@ -109,13 +109,13 @@ HMR 不自己解析 JavaScript import。它通过 Loader 暴露的 [`ModuleLoade
 
 vendor HMR 在 Entry 之上选出的重载单位是**插件入口文件和它的共享 runtime**：
 
-- Entry 提供配置树中的 [`options.name`](../sources/deepseek-harness/vendor/loader/src/config/entry.ts#L10)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 和该 EntryTree Context 的 `baseUrl`；
+- Entry 提供配置树中的 [`options.name`](../sources/deepseek-harness/vendor/loader/src/config/entry.ts#L10) 和该 EntryTree Context 的 `baseUrl`；
 - HMR 把 `name` 与 `baseUrl` 交给 Node resolver，得到实际 URL；
 - `loadCache.get(url)` 再用 URL 找到加载过的 `ModuleJob`；
 - `unwrapExports()` 把 namespace 归一成 Cordis Plugin；
-- `registry.get(plugin)` 找到同一 callback 的共享 [`Plugin.Runtime`](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L322)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，其中包含所有 Fiber。
+- `registry.get(plugin)` 找到同一 callback 的共享 [`Plugin.Runtime`](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L322)，其中包含所有 Fiber。
 
-这里的 `options.name` 正是 [`EntryOptions.name`](../sources/deepseek-harness/vendor/loader/src/config/entry.ts#L12)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，其 Loader 契约是“由 EntryTree import 的 module specifier”，不是 URL 或文件路径类型。Loader 在初始化 Entry 时把这个字符串原样交给 [`EntryTree.import()`](../sources/deepseek-harness/vendor/loader/src/config/tree.ts#L111)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->：
+这里的 `options.name` 正是 [`EntryOptions.name`](../sources/deepseek-harness/vendor/loader/src/config/entry.ts#L12)，其 Loader 契约是“由 EntryTree import 的 module specifier”，不是 URL 或文件路径类型。Loader 在初始化 Entry 时把这个字符串原样交给 [`EntryTree.import()`](../sources/deepseek-harness/vendor/loader/src/config/tree.ts#L111)：
 
 - `./plugin.ts`、`../shared/plugin.js` 是相对 specifier，以当前 EntryTree 的 `baseUrl` 为父 URL；
 - `@scope/package`、`package/subpath` 是 bare specifier，由 Node package resolution、`exports` 等规则解析；
@@ -124,7 +124,7 @@ vendor HMR 在 Entry 之上选出的重载单位是**插件入口文件和它的
 
 因此源码层没有“必须是 URL”或“必须是文件路径”的约束，只有 `string` 类型和“可被当前 Node resolver 解析”的运行约束。对 HMR 还有额外条件：解析结果必须在 `loadCache` 中有已加载 `ModuleJob`，并能 unwrap 成 Plugin；否则候选会被跳过。真正能被文件监听热替换的主要是解析到可观察文件 URL 的模块，而不是 builtin、不可观察 URL 或未被加载的模块。
 
-局部重载成功后发布的事件使用 [`Reload`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L43)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 记录：
+局部重载成功后发布的事件使用 [`Reload`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L43) 记录：
 
 ```ts
 interface Reload {
@@ -146,7 +146,7 @@ vendor HMR 用一个持续 watcher 把文件 URL 分成三类：
 | Include 文件 | 直接识别嵌套树 | 调用 `Include.refresh()` |
 | 其他文件 | 无内部处理者 | 发出 `hmr/change` |
 
-同一处 Context/Events 声明把服务暴露为 `ctx.hmr`，并定义 `hmr/change(url)` 与 `hmr/reload(Map<Plugin, Reload>)`：[模块扩展](../sources/deepseek-harness/vendor/hmr/src/index.ts#L15)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。前者报告未处理的文件，后者报告已经登记的插件替换。
+同一处 Context/Events 声明把服务暴露为 `ctx.hmr`，并定义 `hmr/change(url)` 与 `hmr/reload(Map<Plugin, Reload>)`：[模块扩展](../sources/deepseek-harness/vendor/hmr/src/index.ts#L15)。前者报告未处理的文件，后者报告已经登记的插件替换。
 
 `accepted` 和 `declined` 是一次分析中的边界，不表示文件永久可热更新。某文件在本轮被 declined 后，下一次模块图或 Entry 集合变化仍可能重新分类。
 
@@ -155,13 +155,13 @@ vendor HMR 用一个持续 watcher 把文件 URL 分成三类：
 
 ### 3.1 没有内部 loader 就不启动 HMR
 
-[`Hmr` 构造器](../sources/deepseek-harness/vendor/hmr/src/index.ts#L77)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 首先检查 `ctx.loader.internal`。没有 Node 内部模块 loader 时直接抛错，而不是启动一个只能观察文件、不能替换模块的残缺服务。构造器随后保存 `internal` 并计算 `baseDir`。
+[`Hmr` 构造器](../sources/deepseek-harness/vendor/hmr/src/index.ts#L77) 首先检查 `ctx.loader.internal`。没有 Node 内部模块 loader 时直接抛错，而不是启动一个只能观察文件、不能替换模块的残缺服务。构造器随后保存 `internal` 并计算 `baseDir`。
 
 这使 `vendor/hmr` 的能力前提非常明确：Cordis Loader 和 timer 可注入，且运行时能取得 Node module internals。缺少任一前提，HMR 服务不会完成激活。
 
 ### 3.2 先建立 externals，再开放 watcher
 
-[`Service.init`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L96)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 的顺序是：
+[`Service.init`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L96) 的顺序是：
 
 1. 登记关闭 watcher 的 disposer；
 2. 编译 ignored matcher；
@@ -171,20 +171,20 @@ vendor HMR 用一个持续 watcher 把文件 URL 分成三类：
 6. 创建 Chokidar watcher 和 `partialReload` debounce；
 7. 等 watcher 报 ready，或在 ready 前报告启动错误。
 
-源码刻意在 watcher 前完成 externals 分类：[初始化顺序](../sources/deepseek-harness/vendor/hmr/src/index.ts#L110)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。否则 ready 后第一个文件事件可能早于分类集合建立。
+源码刻意在 watcher 前完成 externals 分类：[初始化顺序](../sources/deepseek-harness/vendor/hmr/src/index.ts#L110)。否则 ready 后第一个文件事件可能早于分类集合建立。
 
 如果 process entry 不在 ESM cache 中，`externals` 是空集。`root: []` 时 watcher 不等待 ready；非空 root 则等待 Chokidar ready。
 
 ### 3.3 debounce 只合并通知，不建立串行队列
 
-watcher 的 change 处理器把 cached URL 放入 `stashed`，然后调用 [`ctx.debounce()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L127)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。timer 的实现会在每次调用时取消前一个 timer，再安排一次延迟回调：[TimerService.debounce](../sources/deepseek-harness/vendor/timer/src/index.ts#L139)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。
+watcher 的 change 处理器把 cached URL 放入 `stashed`，然后调用 [`ctx.debounce()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L127)。timer 的实现会在每次调用时取消前一个 timer，再安排一次延迟回调：[TimerService.debounce](../sources/deepseek-harness/vendor/timer/src/index.ts#L139)。
 
 这优化了“连续保存只处理最后一次”的触发频率，却不等待上一轮 `partialReload()` 完成。watcher 的 async handler 和 debounce callback 的 Promise 都被 EventEmitter/timer 忽略。因此 vendor HMR 没有 `runExclusive()` 那样的串行事务，后一轮仍可能在前一轮导入或激活期间开始。
 
 <a id="hmr-4"></a>
 ## 4. 一次文件变化如何分类
 
-[`watcher.on('change')`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L129)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 依次执行：
+[`watcher.on('change')`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L129) 依次执行：
 
 ```ts
 const filename = resolve(watchBaseDir, path)
@@ -207,7 +207,7 @@ emit('hmr/change', url)
 
 第二，**只有已缓存模块进入插件替换**。watcher 收到一个尚未进入 `loadCache` 的 change 路径时，不会直接触发局部求值，而是落到 `hmr/change` 或 Include 路径。模块根 watcher 也只订阅 `change`，新增和删除路径不会直接触发源码局部重载。
 
-第三，**Include 是 Loader 配置树的一种文件载体**。HMR 不为它重新发明文件解析；它同时比较 canonical 与 configured 路径，找到对应 subtree 后，把配置刷新交回 [`Include.refresh()`](../sources/deepseek-harness/vendor/include/src/index.ts#L279)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。
+第三，**Include 是 Loader 配置树的一种文件载体**。HMR 不为它重新发明文件解析；它同时比较 canonical 与 configured 路径，找到对应 subtree 后，把配置刷新交回 [`Include.refresh()`](../sources/deepseek-harness/vendor/include/src/index.ts#L279)。
 
 `hmr/change` 是最后一个出口，不表示错误。它告诉外部消费者：“该文件变化没有被 HMR 的模块替换或 Include 刷新吸收。”
 
@@ -216,7 +216,7 @@ emit('hmr/change', url)
 
 ### 5.1 先从变化 URL 找出受影响插件
 
-[`analyzeChanges()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L196)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 以 `stashed` 初始化 accepted，以 `externals` 初始化 declined。它沿 `ModuleJob.linked` 迭代传播这两个集合；没有收敛结论的 URL 最终进入 declined。
+[`analyzeChanges()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L196) 以 `stashed` 初始化 accepted，以 `externals` 初始化 declined。它沿 `ModuleJob.linked` 迭代传播这两个集合；没有收敛结论的 URL 最终进入 declined。
 
 但仅沿 changed module 的 linked 关系还不足以找到“谁运行了这个 helper”。`partialReload()` 因此扫描 Loader Entry：
 
@@ -226,7 +226,7 @@ emit('hmr/change', url)
 4. 对每个候选插件计算其非 `node_modules` 依赖闭包；
 5. 若闭包包含任何 accepted URL，就把整个闭包加入 accepted，并登记该插件为 reload candidate。
 
-对应实现从 [`nameMap`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L257)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 开始。
+对应实现从 [`nameMap`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L257) 开始。
 
 例如，`app.ts` import 了已修改的 `helper.ts`：
 
@@ -241,7 +241,7 @@ candidate app.ts dependency closure = { app.ts, helper.ts }
 
 ### 5.2 先备份并逐出两类模块缓存
 
-在导入新插件前，[`partialReload()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L296)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 为 accepted 中的每个 URL 建立回退：
+在导入新插件前，[`partialReload()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L296) 为 accepted 中的每个 URL 建立回退：
 
 - 从 ESM `loadCache` 取 `ModuleJob` 并删除 URL；
 - 若是 `file:` URL，再从 `require.cache` 取 CommonJS module 并删除文件路径。
@@ -252,7 +252,7 @@ candidate app.ts dependency closure = { app.ts, helper.ts }
 
 ### 5.3 先导入新实现，再停止旧 runtime
 
-清缓存后，HMR 先为每个 reload candidate 执行 `loader.import(filename)`，并把 unwrap 后的新 Plugin 放进 `attempts`：[预导入](../sources/deepseek-harness/vendor/hmr/src/index.ts#L342)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。
+清缓存后，HMR 先为每个 reload candidate 执行 `loader.import(filename)`，并把 unwrap 后的新 Plugin 放进 `attempts`：[预导入](../sources/deepseek-harness/vendor/hmr/src/index.ts#L342)。
 
 这个顺序解决的是“语法错误不应该先停旧插件”：
 
@@ -281,15 +281,15 @@ try {
 3. 把新 Fiber 的 `entry` 指向旧 Entry，并回写 `entry.fiber`；
 4. 对 runtime 中每个旧 Fiber 重复一次。
 
-替换实现见 [`reload()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L353)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->。传入的配置是旧 Fiber 的 `_config`，因此 HMR 改变代码而保留当前原始配置；延迟配置解析仍由新 Fiber 在依赖就绪后完成。
+替换实现见 [`reload()`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L353)。传入的配置是旧 Fiber 的 `_config`，因此 HMR 改变代码而保留当前原始配置；延迟配置解析仍由新 Fiber 在依赖就绪后完成。
 
 这保持了 Entry 是长期身份、Fiber 是一次执行的关系。HMR 不创建新 Entry，也不改变它在配置树中的位置。它替换的是 Entry 当前指向的插件实现和 Fiber。
 
-这里还有一个重要的时序缺口：[`RegistryService.delete()`](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L252)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 会立即删除 runtime 记录并调用每个旧 Fiber 的 `dispose()`，但不等待返回的清理 Promise。vendor HMR 也没有等待旧 Fiber 停稳，而是在删除后立刻登记新 Fiber。因此新旧插件不一定在清理边界上完全互斥；旧 effect 的异步 cleanup 可能与新 `apply()` 并行。
+这里还有一个重要的时序缺口：[`RegistryService.delete()`](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L252) 会立即删除 runtime 记录并调用每个旧 Fiber 的 `dispose()`，但不等待返回的清理 Promise。vendor HMR 也没有等待旧 Fiber 停稳，而是在删除后立刻登记新 Fiber。因此新旧插件不一定在清理边界上完全互斥；旧 effect 的异步 cleanup 可能与新 `apply()` 并行。
 
 ### 5.5 成功后发布 `hmr/reload`
 
-所有同步替换步骤完成后，HMR 发出 [`hmr/reload`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L398)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->，payload 是 `Map<旧Plugin, Reload>`，随后清空 `stashed`。
+所有同步替换步骤完成后，HMR 发出 [`hmr/reload`](../sources/deepseek-harness/vendor/hmr/src/index.ts#L398)，payload 是 `Map<旧Plugin, Reload>`，随后清空 `stashed`。
 
 这里的“reload”需要精确理解：`registry.plugin()` 返回的是带 Fiber 的 thenable；vendor HMR 没有等待 Fiber 激活，没有等待旧 Fiber 清理完成，也没有调用 `loader.await()`。事件发生在替代 Fiber **已登记**之后，却不一定发生在新插件 `apply()`、依赖和服务 effect 全部就绪之后。
 
@@ -302,7 +302,7 @@ try {
 
 任一 replacement entry 导入失败时，HMR：
 
-- 用 [`handleError()`](../sources/deepseek-harness/vendor/hmr/src/error.ts#L11)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 记录普通错误或带 code frame 的 esbuild 错误；
+- 用 [`handleError()`](../sources/deepseek-harness/vendor/hmr/src/error.ts#L11) 记录普通错误或带 code frame 的 esbuild 错误；
 - 恢复 ESM/CommonJS cache；
 - 保留旧 runtime，因为旧 runtime 尚未被删除；
 - 不发出 `hmr/reload`。
@@ -361,11 +361,11 @@ Include 文件刷新也不属于插件模块替换。HMR 把操作交给 Include
 
 这一节是消费案例，不属于 vendor HMR 的核心领域模型。
 
-DSH 的 host 侧 [`@deepseek-ai/dsh-hmr`](../sources/deepseek-harness/packages/boot/hmr/package.json#L2)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 继承了 vendor HMR 的核心动作：监听源码、分析模块依赖、逐出 cache、替换插件运行时，并保留 `ctx.hmr`、`hmr/change` 和 `hmr/reload` 兼容面。它加入的是应用层协调：
+DSH 的 host 侧 [`@deepseek-ai/dsh-hmr`](../sources/deepseek-harness/packages/boot/hmr/package.json#L2) 继承了 vendor HMR 的核心动作：监听源码、分析模块依赖、逐出 cache、替换插件运行时，并保留 `ctx.hmr`、`hmr/change` 和 `hmr/reload` 兼容面。它加入的是应用层协调：
 
-- 用 [`runExclusive()`](../sources/deepseek-harness/packages/boot/hmr/src/index.ts#L268)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 把文件重载、配置更新和 Plugin Manager 操作串行化；
+- 用 [`runExclusive()`](../sources/deepseek-harness/packages/boot/hmr/src/index.ts#L268) 把文件重载、配置更新和 Plugin Manager 操作串行化；
 - 等待 `appReady` 后才应用运行期 Profile 编辑；
-- 把 launcher 提供的 [`ProfileContext`](../sources/deepseek-harness/packages/boot/app-boot/src/profile-context.ts#L15)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} --> 当作应用输入，用于定位 profile/home patch 与包 manifest；它不是 vendor HMR 的实体；
+- 把 launcher 提供的 [`ProfileContext`](../sources/deepseek-harness/packages/boot/app-boot/src/profile-context.ts#L15) 当作应用输入，用于定位 profile/home patch 与包 manifest；它不是 vendor HMR 的实体；
 - 增加精确配置 watcher、模块 namespace 身份、文件身份账本、package manifest 失效和 Profile 重组合；
 - 在新 Fiber 上等待 Loader 收敛，并把无法替换的模块映射为应用级 `pending` / `restartReason`。
 
@@ -391,10 +391,10 @@ DSH 的 host 侧 [`@deepseek-ai/dsh-hmr`](../sources/deepseek-harness/packages/b
 
 ### 8.3 源码入口
 
-- HMR 服务、watcher、依赖分析、cache 逐出与 runtime 替换：[vendor/hmr/src/index.ts](../sources/deepseek-harness/vendor/hmr/src/index.ts#L48)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- 导入错误和 code-frame 输出：[vendor/hmr/src/error.ts](../sources/deepseek-harness/vendor/hmr/src/error.ts#L6)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- 包说明和使用示例：[vendor/hmr/README.md](../sources/deepseek-harness/vendor/hmr/README.md#L1)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- Node loader 形状与分类：[vendor/loader/src/internal.ts](../sources/deepseek-harness/vendor/loader/src/internal.ts#L101)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- 插件 runtime 与 Fiber 创建：[vendor/cordis/src/registry.ts](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L316)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- timer debounce 生命周期：[vendor/timer/src/index.ts](../sources/deepseek-harness/vendor/timer/src/index.ts#L138)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
-- vendor 来源、版本固定和本地修改：[vendor/README.md](../sources/deepseek-harness/vendor/README.md#L24)<!-- doctidex: {cross-boundary-point: ../sources/deepseek-harness} -->
+- HMR 服务、watcher、依赖分析、cache 逐出与 runtime 替换：[vendor/hmr/src/index.ts](../sources/deepseek-harness/vendor/hmr/src/index.ts#L48)
+- 导入错误和 code-frame 输出：[vendor/hmr/src/error.ts](../sources/deepseek-harness/vendor/hmr/src/error.ts#L6)
+- 包说明和使用示例：[vendor/hmr/README.md](../sources/deepseek-harness/vendor/hmr/README.md#L1)
+- Node loader 形状与分类：[vendor/loader/src/internal.ts](../sources/deepseek-harness/vendor/loader/src/internal.ts#L101)
+- 插件 runtime 与 Fiber 创建：[vendor/cordis/src/registry.ts](../sources/deepseek-harness/vendor/cordis/src/registry.ts#L316)
+- timer debounce 生命周期：[vendor/timer/src/index.ts](../sources/deepseek-harness/vendor/timer/src/index.ts#L138)
+- vendor 来源、版本固定和本地修改：[vendor/README.md](../sources/deepseek-harness/vendor/README.md#L24)

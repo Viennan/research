@@ -1,5 +1,2 @@
-/.doctidex-git/.lock
-/.doctidex-git/runtime.json
-/.doctidex-git/.transactions/
-/.doctidex-git/imports/
-/.doctidex-git/worktrees/
+/.doctidex/share/
+/.doctidex/local/

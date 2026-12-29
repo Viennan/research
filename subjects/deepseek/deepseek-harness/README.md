@@ -52,5 +52,7 @@ On 2026-12-07, the DSH composition report and Web-related child reports were reo
 
 - Git repository `https://github.com/deepseek-ai/deepseek-harness`, release tag `dsh-v0.2.1-rc.3`, commit
   `1f81c047fc48fa190a683e469daa699857e9afe8`; imported 2026-09-14, upgraded 2026-11-26, re-checked
-  2026-12-01.
-- Pinned read-only copy: [sources/deepseek-harness](sources/deepseek-harness)<!-- doctidex: {cross-boundary-point: sources/deepseek-harness} -->
+  2026-12-01. [Pinned checkout](sources/deepseek-harness).
+- Historical revision of the same repository, release tag `dsh-v0.1.5-rc.2`, commit
+  `fb2c4b9e698e30edb738bca4cf0618587db7d203`, read 2026-09-17.
+  [Pinned checkout](sources/deepseek-harness-v0.1.5-rc.2).
